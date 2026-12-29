@@ -1,0 +1,1640 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>泰狮鱼缸模拟</title>
+<style>
+  :root{
+    --bg:#e7efec; --panel:#f7faf8; --panel2:#eef4f1; --ink:#14313b; --muted:#5b737c;
+    --line:#c9d8d2; --accent:#0e7c86; --accent-ink:#ffffff; --warn:#c24e1e; --bad:#b3261e;
+    --good:#1e7a46; --chip:#dcebe6; --shadow:0 10px 30px rgba(18,49,59,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1a20; --panel:#10262e; --panel2:#0d2028; --ink:#e3efec; --muted:#93aeb4;
+      --line:#23414b; --accent:#2aa7b4; --accent-ink:#06222a; --warn:#f08a4b; --bad:#ff7a6e;
+      --good:#5fce8f; --chip:#17333c; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,select,input{min-height:2.25rem;font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+  header.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+  h1{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:clamp(26px,4vw,38px);margin:0;letter-spacing:.02em}
+  .sub{color:var(--muted);margin:6px 0 0;font-size:14px;line-height:1.6;max-width:640px}
+  .clockbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 16px;box-shadow:var(--shadow);text-align:right}
+  .clockbox .day{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .clockbox .hint{font-size:12px;color:var(--muted)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .presets button{
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:999px;padding:8px 16px;font-size:14px;min-height:40px;
+  }
+  .presets button.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+  @media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .tank-card{padding:12px}
+  canvas#tank{width:100%;display:block;border-radius:12px;background:#0d3542}
+  .transport{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .transport button{
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:10px;padding:8px 14px;font-size:14px;min-height:40px;
+  }
+  .transport button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+  .transport .spacer{flex:1}
+  .verdict{margin-top:12px;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.65;background:var(--chip)}
+  .verdict.bad{background:rgba(179,38,30,.14)}
+  .verdict.warn{background:rgba(194,78,30,.15)}
+  .verdict b{font-variant-numeric:tabular-nums}
+  .alerts{display:none;margin-top:12px;border:2px solid var(--bad);border-radius:12px;padding:10px 14px;background:rgba(179,38,30,.10)}
+  .alerts.show{display:block}
+  .alerts .ahead{font-weight:800;color:var(--bad);margin-bottom:4px}
+  .alerts li{margin:4px 0;line-height:1.6;font-size:14px}
+  .alerts ul{margin:0;padding-left:18px}
+  .alerts b{font-variant-numeric:tabular-nums}
+  .gauges{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:14px}
+  @media (max-width:900px){.gauges{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:560px){.gauges{grid-template-columns:repeat(2,1fr)}}
+  .gauge{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .gauge .name{font-size:12px;color:var(--muted)}
+  .gauge .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+  .gauge .val small{font-size:12px;font-weight:400;color:var(--muted)}
+  .gauge .bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+  .gauge .bar i{display:block;height:100%;border-radius:3px;background:var(--good);transition:width .3s}
+  .gauge .note{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .diseases{padding:14px 16px;margin-top:16px}
+  .diseases h2{font-size:16px;margin:0 0 4px}
+  .diseases p{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.6}
+  .dis-row{display:grid;grid-template-columns:118px 1fr 44px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .dis-row:last-child{border-bottom:none}
+  .dis-row .cause{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.55;margin-top:-4px}
+  .dis-bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+  .dis-bar i{display:block;height:100%;border-radius:4px;transition:width .3s}
+  .dis-pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .chart-card{padding:14px;margin-top:16px}
+  .chart-card h2,.side h2{font-size:16px;margin:0 0 4px}
+  .chart-card p{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.6}
+  canvas#chart{width:100%;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-top:6px}
+  .legend span::before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--c)}
+  .side{padding:16px}
+  .side section{margin-bottom:18px}
+  .side section:last-child{margin-bottom:0}
+  .side h3{font-size:13px;color:var(--accent);margin:0 0 10px;letter-spacing:.06em}
+  .ctl{margin-bottom:12px}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:2px;gap:8px}
+  .ctl label output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ctl input[type=range]{width:100%;accent-color:var(--accent);height:36px;margin:0}
+  .ctl .info{font-size:12px;color:var(--muted);line-height:1.6;margin-top:2px}
+  .ctl select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);padding:6px 10px}
+  .derived{margin-top:16px;padding:14px}
+  .derived h2{font-size:16px;margin:0 0 10px}
+  .derived table{width:100%;border-collapse:collapse;font-size:14px}
+  .derived td{padding:6px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+  .derived td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:12px}
+  .derived tr:last-child td{border-bottom:none}
+  .derived .small{font-size:12px;color:var(--muted);font-weight:400;display:block}
+  .howto{margin-top:16px;padding:16px 18px;line-height:1.75;font-size:14px}
+  .howto h2{font-size:17px;margin:0 0 8px}
+  .howto p{margin:0 0 10px}
+  .howto code{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+  .howto pre{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;word-break:break-all;font-size:13px;line-height:1.6;margin:0 0 10px}
+  .howto .dl{background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:10px 18px;font-weight:700;min-height:44px}
+  .fineprint{color:var(--muted);font-size:12px;line-height:1.7;margin-top:14px}
+  @media (max-width:560px){
+    .wrap{padding:12px 10px 32px}
+    .clockbox{text-align:left}
+    .gauge .val{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>泰狮鱼缸模拟</h1>
+      <p class="sub">默认就是你现在的缸：主缸 95×35 厘米、水深 72 厘米约 240 升，底滤三格，18 条泰狮，水温 22°C。调下面的参数，画面里的水流、缸底粪便、鱼的状态和下面的氨氮曲线会跟着变。先在模拟里试，再决定真缸怎么调。</p>
+    </div>
+    <div class="clockbox">
+      <div class="day" id="clock">第 0 天 08:00</div>
+      <div class="hint" id="clockHint">模拟时间 · 1 秒约走 2 小时</div>
+    </div>
+  </header>
+
+  <div class="presets" id="presets" role="group" aria-label="预设场景">
+    <button type="button" data-preset="now" class="active">我的缸现状</button>
+    <button type="button" data-preset="halfFeed">喂食减半</button>
+    <button type="button" data-preset="doubleFeed">喂食翻倍</button>
+    <button type="button" data-preset="bigPump">水泵开大</button>
+    <button type="button" data-preset="smallPump">水泵开小</button>
+    <button type="button" data-preset="noMedia">滤材不够</button>
+    <button type="button" data-preset="noChange">停换水</button>
+    <button type="button" data-preset="moreFish">加到 30 条</button>
+    <button type="button" data-preset="cycling">新开缸养水</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card tank-card">
+        <canvas id="tank" aria-label="鱼缸模拟画面：主缸、溢流、底滤三格和水泵"></canvas>
+        <div class="transport">
+          <button type="button" id="btnPause" class="primary">暂停</button>
+          <button type="button" id="btnSpeed">速度 1×</button>
+          <button type="button" id="btnDay">快进 1 天</button>
+          <button type="button" id="btnWeek">快进 7 天</button>
+          <button type="button" id="btnMonth">快进 30 天</button>
+          <span class="spacer"></span>
+          <button type="button" id="btnReset">重置</button>
+        </div>
+        <div class="alerts" id="alerts" role="alert"></div>
+        <div class="verdict" id="verdict" role="status"></div>
+      </div>
+
+      <div class="gauges" id="gauges"></div>
+
+      <div class="card diseases">
+        <h2>疾病风险</h2>
+        <p>每种病都对应具体参数:哪项超标,哪条风险就涨。画面里的鱼会趴缸、浮头、尾巴发红、长白点、翻肚。</p>
+        <div id="diseaseList"></div>
+      </div>
+
+      <div class="card chart-card">
+        <h2>水质曲线</h2>
+        <p>左轴是总氨氮和亚硝酸盐（mg/L），右轴是硝酸盐（mg/L）。换水那一刻硝酸盐会往下跳一格。点「新开缸养水」再快进 30 天，能看到氨峰、亚硝酸盐峰先后出现，硝化成熟那天有一条绿虚线。</p>
+        <canvas id="chart" height="220" aria-label="氨氮、亚硝酸盐、硝酸盐随时间变化曲线"></canvas>
+        <div class="legend">
+          <span style="--c:#e4572e">总氨氮 TAN</span>
+          <span style="--c:#8e44ad">亚硝酸盐 NO₂⁻</span>
+          <span style="--c:#0e7c86">硝酸盐 NO₃⁻（右轴）</span>
+        </div>
+      </div>
+
+      <div class="card howto">
+        <h2>放到 GitHub 上怎么做</h2>
+        <p>这个模拟器就是一个单独的网页文件，没有服务器、不用装任何东西。点下面按钮把文件下载下来，在 GitHub 建一个仓库（比如 <code>taishi-tank-sim</code>），把文件改名成 <code>index.html</code> 传上去，再到仓库的 Settings → Pages 里打开 GitHub Pages，就能用网址打开了。</p>
+        <pre>taishi-tank-sim/
+└── index.html   ← 就是这个文件，画面、模型、曲线都在里面</pre>
+        <p>以后想改得更细，再拆成三份：<code>src/model.js</code> 放硝化和粪便的计算，<code>src/render.js</code> 放鱼缸画面，<code>src/chart.js</code> 放曲线。现在这一份能直接跑，先看效果再说。</p>
+        <button type="button" class="dl" id="btnDownload">下载这个模拟器（HTML 文件）</button>
+        <p class="fineprint">模型说明：鱼重按体长估算（重量克 ≈ 0.025 × 体长厘米³）；鱼粮蛋白质的氮约 55% 以氨的形式排进水里、20% 进粪便、25% 被鱼长身体用掉；硝化能力按滤材种类和体积、细菌成熟度、水温和流量折算；粪便能不能被吹走，看缸底水流速度够不够。水泵、加热棒等品牌型号参数为常见标称值,不同批次和实际扬程会有出入。数字是量级正确的估算，用来比较“这样调比那样调好还是坏”，不能代替实测水质。</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card side">
+        <section>
+          <h3>鱼和喂食</h3>
+          <div class="ctl"><label for="fishCount">鱼的数量 <output id="o-fishCount"></output></label>
+            <input type="range" id="fishCount" min="1" max="60" step="1" value="18"></div>
+          <div class="ctl"><label for="fishLen">平均体长 <output id="o-fishLen"></output></label>
+            <input type="range" id="fishLen" min="5" max="25" step="0.5" value="12"></div>
+          <div class="ctl"><label for="feedBrand">鱼粮品牌型号</label>
+            <select id="feedBrand">
+              <option value="hikariLion" selected>高够力 Hikari 狮子头专用（沉性）</option>
+              <option value="hikariOranda">高够力 Hikari 兰寿专用（浮性）</option>
+              <option value="nisshin">日清丸红 金鱼育成（沉性）</option>
+              <option value="tetra">德彩 Tetra 金鱼颗粒（浮性）</option>
+              <option value="cunjin">寸金 金鱼粮（沉性）</option>
+              <option value="yee">yee 金鱼粮（沉性）</option>
+              <option value="tongwei">通威养殖料（浮性膨化料）</option>
+              <option value="custom">自定义</option>
+            </select><div class="info" id="info-feedBrand"></div></div>
+          <div class="ctl"><label for="sinking">沉性 / 浮性</label>
+            <select id="sinking">
+              <option value="sinking" selected>沉性粮（现状）</option>
+              <option value="floating">浮性粮</option>
+              <option value="slow">半浮沉 / 缓沉</option>
+            </select></div>
+          <div class="ctl"><label for="pellet">颗粒大小</label>
+            <select id="pellet">
+              <option value="1">小颗粒（约 1 毫米）</option>
+              <option value="2.5" selected>中颗粒（约 2–3 毫米）</option>
+              <option value="4.5">大颗粒（约 4–5 毫米）</option>
+            </select><div class="info" id="info-pellet"></div></div>
+          <div class="ctl"><label for="feed">每天喂鱼粮 <output id="o-feed"></output></label>
+            <input type="range" id="feed" min="0" max="60" step="0.5" value="12"></div>
+          <div class="ctl"><label for="meals">每天喂几顿 <output id="o-meals"></output></label>
+            <input type="range" id="meals" min="1" max="5" step="1" value="2"></div>
+          <div class="ctl"><label for="protein">鱼粮蛋白质 <output id="o-protein"></output></label>
+            <input type="range" id="protein" min="25" max="55" step="1" value="46"></div>
+          <div class="ctl"><label for="feedPrice">鱼粮单价 <output id="o-feedPrice"></output></label>
+            <input type="range" id="feedPrice" min="20" max="200" step="5" value="185"></div>
+          <div class="ctl"><label for="uneaten">没吃完的比例 <output id="o-uneaten"></output></label>
+            <input type="range" id="uneaten" min="0" max="30" step="1" value="5"></div>
+        </section>
+        <section>
+          <h3>缸和水泵</h3>
+          <div class="ctl"><label for="depth">主缸水深 <output id="o-depth"></output></label>
+            <input type="range" id="depth" min="40" max="80" step="1" value="72"></div>
+          <div class="ctl"><label for="pumpModel">水泵品牌型号</label>
+            <select id="pumpModel">
+              <option value="cn3000" selected>创宁变频 3000 型</option>
+              <option value="cn5000">创宁变频 5000 型</option>
+              <option value="cn8000">创宁变频 8000 型</option>
+              <option value="jtp2800">森森 JTP-2800 变频</option>
+              <option value="hj1841">森森 HJ-1841 定频</option>
+              <option value="eheim3000">伊罕 compactON 3000</option>
+              <option value="eheim1262">伊罕 1262 定频</option>
+              <option value="dcp3000">捷宝 DCP-3000 变频</option>
+              <option value="dcp5000">捷宝 DCP-5000 变频</option>
+              <option value="custom">自定义流量</option>
+            </select>
+            <div class="info" id="pumpInfo"></div></div>
+          <div class="ctl"><label for="gear">水泵档位 <output id="o-gear"></output></label>
+            <input type="range" id="gear" min="1" max="10" step="1" value="6"></div>
+          <div class="ctl" id="pumpCustomCtl" hidden><label for="pump">自定义流量 <output id="o-pump"></output></label>
+            <input type="range" id="pump" min="500" max="8000" step="100" value="2000"></div>
+          <div class="ctl"><label for="outlet">出水口方向</label>
+            <select id="outlet">
+              <option value="flat" selected>水平横吹</option>
+              <option value="down">斜向下 45°（吹缸底）</option>
+              <option value="up">向上造浪（吹水面）</option>
+            </select></div>
+          <div class="ctl"><label for="roomTemp">室温 <output id="o-roomTemp"></output></label>
+            <input type="range" id="roomTemp" min="5" max="32" step="0.5" value="21"></div>
+          <div class="ctl"><label for="heater">加热棒</label>
+            <select id="heater">
+              <option value="none" selected>不加热（现状）</option>
+              <option value="sensen100">森森 100W</option>
+              <option value="sensen200">森森 200W</option>
+              <option value="eheim200">伊罕 200W</option>
+              <option value="eheim300">伊罕 300W</option>
+              <option value="cn300">创宁 300W</option>
+              <option value="w500">沃韦朗 500W</option>
+            </select></div>
+          <div class="ctl"><label for="targetTemp">加热目标温度 <output id="o-targetTemp"></output></label>
+            <input type="range" id="targetTemp" min="18" max="30" step="0.5" value="24"></div>
+          <div class="ctl"><label for="elecPrice">电价 <output id="o-elecPrice"></output></label>
+            <input type="range" id="elecPrice" min="0.3" max="1" step="0.05" value="0.55"></div>
+          <div class="ctl"><label for="ph">pH <output id="o-ph"></output></label>
+            <input type="range" id="ph" min="6.5" max="8.5" step="0.1" value="7.4"></div>
+          <div class="ctl"><label for="air">气泵气量 <output id="o-air"></output></label>
+            <input type="range" id="air" min="0" max="6" step="0.5" value="2"></div>
+        </section>
+        <section>
+          <h3>灯和杀菌</h3>
+          <div class="ctl"><label for="lightType">鱼缸灯</label>
+            <select id="lightType">
+              <option value="led" selected>普通 LED 灯</option>
+              <option value="algae">全光谱爆藻灯</option>
+              <option value="none">不开灯（自然光）</option>
+            </select></div>
+          <div class="ctl"><label for="lightW">灯功率 <output id="o-lightW"></output></label>
+            <input type="range" id="lightW" min="0" max="120" step="5" value="40"></div>
+          <div class="ctl"><label for="lightHours">每天开灯 <output id="o-lightHours"></output></label>
+            <input type="range" id="lightHours" min="0" max="16" step="0.5" value="8"></div>
+          <div class="ctl"><label for="uvcPower">UVC 杀菌灯</label>
+            <select id="uvcPower">
+              <option value="0" selected>不用（现状）</option>
+              <option value="5">5W</option>
+              <option value="9">9W</option>
+              <option value="11">11W</option>
+              <option value="18">18W</option>
+            </select></div>
+          <div class="ctl"><label for="uvcHours">UVC 每天开 <output id="o-uvcHours"></output></label>
+            <input type="range" id="uvcHours" min="0" max="24" step="1" value="4"></div>
+          <div class="ctl"><label for="uvcPlace">UVC 放哪</label>
+            <select id="uvcPlace">
+              <option value="cell3" selected>底滤第三格（水泵格）</option>
+              <option value="cell1">底滤第一格（过滤棉格）</option>
+              <option value="cell2">底滤第二格（滤材格）</option>
+              <option value="main">主缸里直射</option>
+            </select>
+            <div class="info">UVC 不能直射鱼，也别照硝化滤材；放水泵格最稳妥。默认夜里 22:00 开。</div></div>
+        </section>
+        <section>
+          <h3>常用配件</h3>
+          <div class="ctl"><label for="airPump">氧气泵 + 气盘</label>
+            <select id="airPump">
+              <option value="none">不用气泵</option>
+              <option value="aq108" selected>森森 AQ-108（2W，双孔约 2.5 升/分钟）</option>
+              <option value="aq908">森森 AQ-908（4W，约 4 升/分钟）</option>
+              <option value="aco208">海利 ACO-208 电磁泵（25W，约 35 升/分钟）</option>
+            </select><div class="info" id="info-airPump"></div></div>
+          <div class="ctl"><label for="sponge">水妖精（生化棉过滤器）</label>
+            <select id="sponge">
+              <option value="none">不用</option>
+              <option value="xy2830">信友 XY-2830 小号（直径约 8 厘米）</option>
+              <option value="xy2831" selected>信友 XY-2831 中号（直径约 10 厘米，现状）</option>
+              <option value="xy2835">信友 XY-2835 大号（直径约 13 厘米）</option>
+            </select><div class="info" id="info-sponge"></div></div>
+          <div class="ctl"><label for="cottonType">过滤棉 / 魔毯</label>
+            <select id="cottonType">
+              <option value="white">普通白棉</option>
+              <option value="magic" selected>白棉 + 魔毯（现状）</option>
+              <option value="rattan">魔毯 + 藤棉</option>
+              <option value="bio">生化棉</option>
+            </select><div class="info" id="info-cottonType"></div></div>
+          <div class="ctl"><label for="thermometer">温度计</label>
+            <select id="thermometer">
+              <option value="none">没装</option>
+              <option value="glass" selected>玻璃温度计（误差约 ±0.5°C）</option>
+              <option value="digital">电子温度计（误差约 ±0.3°C）</option>
+              <option value="sticker">贴片温度计（误差约 ±1.5°C）</option>
+            </select><div class="info" id="info-thermometer"></div></div>
+          <div class="ctl"><label for="brush">产卵刷</label>
+            <select id="brush">
+              <option value="brush" selected>绿色锦鲤繁殖毛刷（已放，现状）</option>
+              <option value="nest">产卵巢 / 水草</option>
+              <option value="none">没放</option>
+            </select><div class="info" id="info-brush"></div></div>
+          <div class="ctl"><label for="feeder">喂食方式</label>
+            <select id="feeder">
+              <option value="hand" selected>手喂（现状）</option>
+              <option value="auto">普通自动喂食器（定时定量）</option>
+              <option value="wifi">WiFi 智能喂食器（可远程加餐）</option>
+            </select><div class="info" id="info-feeder"></div></div>
+          <div class="ctl"><label for="dechlor">除氯剂</label>
+            <select id="dechlor">
+              <option value="none" selected>不用（自来水直入 / 困水，现状）</option>
+              <option value="hypo">大苏打（硫代硫酸钠）</option>
+              <option value="liquid">液体除氯水（森森等）</option>
+              <option value="vitc">维生素 C</option>
+            </select><div class="info" id="info-dechlor"></div></div>
+        </section>
+        <section>
+          <h3>过滤和换水</h3>
+          <div class="ctl"><label for="mediaType">滤材种类</label>
+            <select id="mediaType">
+              <option value="k1" selected>流化床 K1 填料（直径约 10 毫米，第二格）</option>
+              <option value="ceramic">陶瓷环（约 15×15 毫米）</option>
+              <option value="house">细菌屋（约 15 厘米长条）</option>
+              <option value="quartz">中空石英球（直径约 20 毫米）</option>
+              <option value="cotton">只有过滤棉</option>
+            </select></div>
+          <div class="info" id="info-mediaType" style="margin:-4px 0 10px"></div>
+          <div class="ctl"><label for="mediaL">滤材体积 <output id="o-mediaL"></output></label>
+            <input type="range" id="mediaL" min="0" max="30" step="0.5" value="3"></div>
+          <div class="ctl"><label for="maturity">硝化细菌成熟度 <output id="o-maturity"></output></label>
+            <input type="range" id="maturity" min="10" max="100" step="5" value="85"></div>
+          <div class="ctl"><label for="clog">过滤棉堵塞 <output id="o-clog"></output></label>
+            <input type="range" id="clog" min="0" max="90" step="5" value="20"></div>
+          <div class="ctl"><label for="changePct">每天换水 <output id="o-changePct"></output></label>
+            <input type="range" id="changePct" min="0" max="80" step="5" value="25"></div>
+          <div class="ctl"><label for="cleanDays">洗过滤棉间隔 <output id="o-cleanDays"></output></label>
+            <input type="range" id="cleanDays" min="0" max="30" step="1" value="7"></div>
+        </section>
+      </div>
+
+      <div class="card derived">
+        <h2>算出来的数</h2>
+        <table id="derivedTable"></table>
+      </div>
+
+      <div class="card derived">
+        <h2>硬件预算</h2>
+        <table id="budgetTable"></table>
+        <p class="fineprint">价格为常见电商参考价（人民币），不同店铺和活动价差不小，下单前再核。耗材按当前喂食量和换水量估算。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ 参数 ============ */
+var P = {};
+var SLIDERS = ["fishCount","fishLen","feed","meals","protein","feedPrice","uneaten","depth","pump","gear","roomTemp","targetTemp","elecPrice","ph","air","lightW","lightHours","uvcHours","mediaL","maturity","clog","changePct","cleanDays"];
+/* 水泵标称参数:额定流量升/小时、扬程米、功率瓦、是否变频(参数为常见标称值,仅供参考) */
+var PUMPS = {
+  cn3000:{name:"创宁变频 3000 型",flow:3000,head:3.5,watt:25,variable:true},
+  cn5000:{name:"创宁变频 5000 型",flow:5000,head:4.5,watt:40,variable:true},
+  cn8000:{name:"创宁变频 8000 型",flow:8000,head:5.5,watt:65,variable:true},
+  jtp2800:{name:"森森 JTP-2800 变频",flow:2800,head:3.0,watt:25,variable:true},
+  hj1841:{name:"森森 HJ-1841 定频",flow:1800,head:2.0,watt:35,variable:false},
+  eheim3000:{name:"伊罕 compactON 3000",flow:3000,head:3.0,watt:55,variable:false},
+  eheim1262:{name:"伊罕 1262 定频",flow:3400,head:3.6,watt:80,variable:false},
+  dcp3000:{name:"捷宝 DCP-3000 变频",flow:3000,head:3.2,watt:25,variable:true},
+  dcp5000:{name:"捷宝 DCP-5000 变频",flow:5000,head:3.5,watt:40,variable:true},
+  custom:{name:"自定义",flow:0,head:3.0,watt:30,variable:false}
+};
+var AIR_PUMPS = { none:{watt:0,flow:0}, aq108:{watt:2,flow:2.5}, aq908:{watt:4,flow:4}, aco208:{watt:25,flow:35} };
+var SPONGES = { none:{equiv:0,o2:0}, xy2830:{equiv:0.3,o2:0.10}, xy2831:{equiv:0.6,o2:0.16}, xy2835:{equiv:1.0,o2:0.22} };
+var COTTONS = {
+  white:{capture:0.82,clogRate:1.25,capBonus:0.00},
+  magic:{capture:0.95,clogRate:0.80,capBonus:0.02},
+  rattan:{capture:0.97,clogRate:0.65,capBonus:0.03},
+  bio:{capture:0.88,clogRate:1.00,capBonus:0.10}
+};
+var THERMOMETERS = { none:null, glass:0.2, digital:-0.1, sticker:-0.9 };
+var DECHLOR = { none:0, hypo:0.95, liquid:0.90, vitc:0.80 };
+/* 鱼粮标称参考:蛋白%、沉浮、颗粒毫米、参考价元/公斤、粪便系数 */
+var FEEDS = {
+  hikariLion:{name:"高够力狮子头专用",protein:46,sinking:"sinking",pellet:2.5,price:185,fecalF:0.9},
+  hikariOranda:{name:"高够力兰寿专用",protein:45,sinking:"floating",pellet:2.5,price:170,fecalF:0.9},
+  nisshin:{name:"日清丸红金鱼育成",protein:48,sinking:"sinking",pellet:2.5,price:150,fecalF:0.9},
+  tetra:{name:"德彩金鱼颗粒",protein:38,sinking:"floating",pellet:2.5,price:95,fecalF:1.1},
+  cunjin:{name:"寸金金鱼粮",protein:40,sinking:"sinking",pellet:2.5,price:45,fecalF:1.15},
+  yee:{name:"yee金鱼粮",protein:38,sinking:"sinking",pellet:1,price:35,fecalF:1.25},
+  tongwei:{name:"通威养殖料",protein:30,sinking:"floating",pellet:4.5,price:12,fecalF:1.6},
+  custom:{name:"自定义",protein:40,sinking:"sinking",pellet:2.5,price:60,fecalF:1.0}
+};
+var HEATERS = { none:0, sensen100:100, sensen200:200, eheim200:200, eheim300:300, cn300:300, w500:500 };
+function readParams(){
+  SLIDERS.forEach(function(id){ P[id] = parseFloat(document.getElementById(id).value); });
+  P.outlet = document.getElementById("outlet").value;
+  P.mediaType = document.getElementById("mediaType").value;
+  P.pumpModel = document.getElementById("pumpModel").value;
+  P.heater = document.getElementById("heater").value;
+  P.heaterW = HEATERS[P.heater];
+  P.uvcPower = parseFloat(document.getElementById("uvcPower").value);
+  P.uvcPlace = document.getElementById("uvcPlace").value;
+  P.lightType = document.getElementById("lightType").value;
+  P.airPump = document.getElementById("airPump").value;
+  P.sponge = document.getElementById("sponge").value;
+  P.cottonType = document.getElementById("cottonType").value;
+  P.thermometer = document.getElementById("thermometer").value;
+  P.brush = document.getElementById("brush").value;
+  P.feeder = document.getElementById("feeder").value;
+  P.dechlor = document.getElementById("dechlor").value;
+  P.feedBrand = document.getElementById("feedBrand").value;
+  P.sinking = document.getElementById("sinking").value;
+  P.pellet = parseFloat(document.getElementById("pellet").value);
+  var pump = PUMPS[P.pumpModel];
+  P.pumpName = pump.name; P.pumpHead = pump.head; P.pumpVariable = pump.variable;
+  if(P.pumpModel==="custom"){
+    P.pumpRated = P.pump; P.pumpW = Math.round(12+P.pump/1000*9);
+  }else if(pump.variable){
+    var frac = 0.30+0.70*(P.gear-1)/9;
+    P.pumpRated = Math.round(pump.flow*frac);
+    P.pumpW = Math.max(4, Math.round(pump.watt*Math.pow(frac,2.2)));
+    P.pump = P.pumpRated;
+  }else{
+    P.pumpRated = pump.flow; P.pumpW = pump.watt; P.pump = pump.flow;
+  }
+}
+function displayTemp(){
+  var off = THERMOMETERS[P.thermometer];
+  return off===null ? null : S.waterTemp+off;
+}
+function lightOnNow(){
+  if(P.lightType==="none"||P.lightHours<=0||P.lightW<=0) return false;
+  var h = S.t%24; return h>=9 && h<9+P.lightHours;
+}
+function uvcOnNow(){
+  if(P.uvcPower<=0||P.uvcHours<=0) return false;
+  var h = (S.t%24-22+24)%24; return h<P.uvcHours;
+}
+function fmt(v,d){ return Number(v).toFixed(d===undefined?2:d); }
+function updateOutputs(){
+  readParams();
+  var d = derived();
+  var map = {
+    fishCount: P.fishCount + " 条",
+    fishLen: fmt(P.fishLen,1) + " 厘米",
+    feed: fmt(P.feed,1) + " 克/天（每顿 " + fmt(P.feed/P.meals,1) + " 克）",
+    meals: P.meals + " 顿",
+    protein: P.protein + "%",
+    feedPrice: P.feedPrice + " 元/公斤",
+    uneaten: P.uneaten + "%",
+    depth: P.depth + " 厘米（主缸 " + Math.round(d.mainVol) + " 升）",
+    pump: P.pump + " 升/小时",
+    gear: P.pumpVariable ? P.gear + " 档" : "定频全速",
+    roomTemp: fmt(P.roomTemp,1) + "°C",
+    targetTemp: fmt(P.targetTemp,1) + "°C",
+    elecPrice: fmt(P.elecPrice,2) + " 元/度",
+    lightW: P.lightW + "W",
+    lightHours: fmt(P.lightHours,1) + " 小时",
+    uvcHours: P.uvcHours + " 小时",
+    ph: fmt(P.ph,1),
+    air: fmt(P.air,1) + " 升/分钟",
+    mediaL: fmt(P.mediaL,1) + " 升",
+    maturity: P.maturity + "%",
+    clog: P.clog + "%",
+    changePct: P.changePct + "%（约 " + Math.round(d.totalVol*P.changePct/100) + " 升）",
+    cleanDays: P.cleanDays===0 ? "不洗" : "每 " + P.cleanDays + " 天"
+  };
+  SLIDERS.forEach(function(id){ document.getElementById("o-"+id).textContent = map[id]; });
+  document.getElementById("pumpCustomCtl").hidden = P.pumpModel!=="custom";
+  document.getElementById("gear").disabled = !P.pumpVariable;
+  var accInfo = {
+    airPump: P.airPump==="none" ? "没有气泵,溶氧全靠水泵冲水面和水妖精。" :
+      "标称参考:"+AIR_PUMPS[P.airPump].watt+"W,气量约 "+AIR_PUMPS[P.airPump].flow+" 升/分钟。选它会自动把气量滑杆设到常用值,还能再手动调。",
+    sponge: P.sponge==="none" ? "不用水妖精,少一块培菌和增氧。" :
+      "靠气泵驱动,海绵培菌约等于 "+fmt(SPONGES[P.sponge].equiv,1)+" 升 K1 滤材,还顺带增氧。带苗时只开它最稳妥。",
+    cottonType: {white:"便宜,拦脏一般,堵得快,要勤洗。",
+      magic:"魔毯拦细脏效果好,白棉不容易堵,洗魔毯就行。",
+      rattan:"藤棉耐用不塌,拦脏最好,价格贵一点。",
+      bio:"生化棉能培菌,物理拦脏一般,适合放第二层。"}[P.cottonType],
+    thermometer: P.thermometer==="none" ? "没装温度计,缸温读数不显示,只能凭手感。" :
+      "画面和读数里显示的是温度计读数,和真实缸温差 "+fmt(Math.abs(THERMOMETERS[P.thermometer]),1)+"°C 左右。",
+    brush: P.brush==="none" ? "没放产卵刷,母鱼甩卵没地方挂,容易被吃掉。" :
+      "水温 18–22°C 又有换水刺激时,公鱼追尾、母鱼往刷子上甩卵的概率明显高。",
+    feeder: {hand:"手喂能看鱼吃食状态,量凭手感,没吃完的比例看你撒多少。",
+      auto:"定时定量,出差不用愁;下料口潮了会粘粮,量要定期校准。模拟里没吃完比例略降。",
+      wifi:"手机远程加餐、看记录,模拟里没吃完比例最低。"}[P.feeder],
+    dechlor: {none:"自来水直入,余氯会刺激鱼鳃和尾巴,换水越多越明显;困水 24 小时能散掉大半。",
+      hypo:"便宜好用,每 100 升水约用 1 克,换水前先化开搅匀。模拟里去掉约 95% 余氯。",
+      liquid:"按瓶身说明滴,方便。模拟里去掉约 90% 余氯。",
+      vitc:"每 100 升约 0.5 克,温和。模拟里去掉约 80% 余氯。"}[P.dechlor],
+    mediaType: {k1:"K1 在第二格被氧气盘吹着翻滚,不堵、培菌面积大,每升每天约处理 0.35 克氨氮。",
+      ceramic:"陶瓷环培菌面积中等,每升每天约处理 0.20 克氨氮,用久了表面发黑要洗。",
+      house:"细菌屋孔隙多,每升每天约处理 0.16 克氨氮,适合底滤大格子。",
+      quartz:"中空石英球培菌面积偏小,每升每天约处理 0.13 克氨氮。",
+      cotton:"只有过滤棉培菌,每升每天约处理 0.05 克氨氮,洗棉就掉菌。"}[P.mediaType]
+  };
+  accInfo.feedBrand = P.feedBrand==="custom" ? "自定义蛋白、沉浮、颗粒和单价。" :
+    "标称参考:蛋白 "+FEEDS[P.feedBrand].protein+"%,"+({sinking:"沉性",floating:"浮性",slow:"缓沉"}[FEEDS[P.feedBrand].sinking])+
+    ",参考价约 "+FEEDS[P.feedBrand].price+" 元/公斤。选品牌会自动带出蛋白、沉浮、颗粒和单价,还能再手动改。"+
+    (P.feedBrand==="tongwei"?"养殖料蛋白低、消化率差,粪便明显多,水质负荷高,适合练手催长,不适合精养泰狮。":"");
+  var idealPellet = P.fishLen*0.22;
+  accInfo.pellet = "你这批鱼平均 "+fmt(P.fishLen,1)+" 厘米,颗粒约 "+fmt(idealPellet,1)+" 毫米最合适。"+
+    (P.pellet>idealPellet*1.7?"现在颗粒偏大,鱼吞着费劲,没吃完和肠炎风险上升。":
+     P.pellet<idealPellet*0.45?"现在颗粒偏小,容易被水流冲进底滤,鱼吃不饱。":"现在颗粒大小合适。")+
+    (P.sinking==="floating"?"浮性粮鱼要在水面抢食,容易呛气,翻肚风险比沉性高。":"");
+  for(var accId in accInfo){
+    var el=document.getElementById("info-"+accId);
+    if(el) el.textContent=accInfo[accId];
+  }
+  document.getElementById("pumpInfo").textContent =
+    "标称参考:额定 " + (P.pumpModel==="custom"?P.pump:PUMPS[P.pumpModel].flow) + " 升/小时,扬程 " + fmt(P.pumpHead,1) +
+    " 米,当前档位约 " + P.pumpRated + " 升/小时、" + P.pumpW + "W。实际流量还要扣扬程和过滤棉堵塞。";
+}
+
+/* ============ 派生量 ============ */
+var MEDIA_RATE = { k1:0.35, ceramic:0.20, house:0.16, quartz:0.13, cotton:0.05 }; /* 每升滤材每天能处理多少克氨氮 */
+var OUTLET = { flat:{bottom:1.0,stress:1.0}, down:{bottom:1.35,stress:0.8}, up:{bottom:0.55,stress:0.6} };
+function derived(){
+  var mainVol = 95*35*P.depth/1000;          /* 升 */
+  var sumpVol = 35;                            /* 底滤实际水量约35升 */
+  var totalVol = mainVol + sumpVol;
+  var effLen = P.fishLen + S.growthCm;
+  var fishWeight = 0.025*Math.pow(effLen,3); /* 克/条 */
+  var biomass = fishWeight*P.fishCount;         /* 克 */
+  var headLoss = 1-0.35*Math.min(1,1.2/P.pumpHead); /* 底滤到主缸扬程约1.2米 */
+  var effFlow = P.pump*headLoss*(1 - S.clogEff/100*0.45);
+  var bottomSpeed = effFlow/1000*1.15*(60/P.depth)*OUTLET[P.outlet].bottom; /* 厘米/秒 */
+  var jetSpeed = (effFlow/1000/3600)/(Math.PI*Math.pow(0.0125,2));          /* 25毫米管口,米/秒 */
+  var tempF = Math.pow(2,(S.waterTemp-22)/10);
+  var flowNorm = (effFlow/(effFlow+800))/(2000/2800);
+  var uvcMediaFactor = (uvcOnNow()&&P.uvcPlace==="cell2") ? 1-0.30*Math.min(1,P.uvcPower/11) : 1;
+  var capTan = (P.mediaL*MEDIA_RATE[P.mediaType] + SPONGES[P.sponge].equiv*0.30 + COTTONS[P.cottonType].capBonus)*S.bacteria*tempF*flowNorm*(1-S.clogEff/100*0.35)*uvcMediaFactor; /* 克氨氮/天 */
+  var feedN = P.feed*P.protein/100*0.16;        /* 克氮/天 */
+  var tanLoad = feedN*(0.55*(1-P.uneaten/100) + 0.35*P.uneaten/100) + feedN*0.20*0.45; /* 估算每天进水的氨氮 */
+  var fecalDry = P.feed*(0.30*(1-P.uneaten/100) + P.uneaten/100)*FEEDS[P.feedBrand].fecalF; /* 克干重/天 */
+  var sweepPerDay = 1-Math.exp(-sweepRate(bottomSpeed)*24);
+  var no3ProdIon = tanLoad*1000/totalVol*4.43;  /* 硝酸盐(离子)每天涨多少 mg/L */
+  var needChange = no3ProdIon>0 ? Math.min(100, no3ProdIon/40*100) : 0; /* 维持硝酸盐≤40需要的日换水% */
+  return { mainVol:mainVol, sumpVol:sumpVol, totalVol:totalVol, fishWeight:fishWeight, biomass:biomass,
+           effFlow:effFlow, bottomSpeed:bottomSpeed, jetSpeed:jetSpeed, capTan:capTan,
+           feedN:feedN, tanLoad:tanLoad, fecalDry:fecalDry, sweepPerDay:sweepPerDay,
+           no3ProdIon:no3ProdIon, needChange:needChange,
+           turnover:effFlow/totalVol, feedPctBW: biomass>0?P.feed/biomass*100:0,
+           loadRatio: capTan>0?tanLoad/capTan*100:999,
+           heaterDuty: heaterDuty(totalVol), elec: elecEstimate(totalVol),
+           effLen: effLen, growthPerMonth: growthRate(biomass) };
+}
+function growthRate(biomass){
+  var feedPct = biomass>0 ? P.feed/biomass*100 : 0;
+  var proteinF = Math.max(0.4, Math.min(1.25, P.protein/42));
+  var tempF2 = Math.max(0.25, Math.min(1.2, (S.waterTemp-12)/10));
+  return Math.max(0, (feedPct-0.5)) * 0.55 * proteinF * tempF2 * (P.fishLen<10?1.3:P.fishLen>16?0.45:0.8);
+}
+function heaterDuty(totalVol){
+  if(P.heaterW<=0) return 0;
+  var lossW = 0.02*totalVol*4186/3600*Math.max(0,P.targetTemp-P.roomTemp); /* 维持温差需要的瓦数 */
+  return Math.min(1, lossW/P.heaterW);
+}
+function elecEstimate(totalVol){
+  var pumpKwh = P.pumpW*24/1000;
+  var heaterKwh = P.heaterW*heaterDuty(totalVol)*24/1000;
+  var uvcKwh = P.uvcPower*P.uvcHours/1000;
+  var lightKwh = (P.lightType==="none"?0:P.lightW)*P.lightHours/1000;
+  var airKwh = AIR_PUMPS[P.airPump].watt*24/1000;
+  var total = pumpKwh+heaterKwh+uvcKwh+lightKwh+airKwh;
+  return { pump:pumpKwh, heater:heaterKwh, uvc:uvcKwh, light:lightKwh, air:airKwh,
+           total:total, costDay:total*P.elecPrice, costMonth:total*P.elecPrice*30 };
+}
+function sweepRate(bottomSpeed){ /* 每小时吹走缸底粪便的比例 */
+  return Math.max(0, Math.min(0.35,(bottomSpeed-1.0)*0.06));
+}
+
+/* ============ 模拟状态 ============ */
+var S;
+function resetState(){
+  readParams();
+  S = {
+    t: 8,                 /* 模拟小时数,从第0天08:00开始 */
+    tan: 0.05,            /* 总氨氮 mg/L 以氮计 */
+    no2: 0.01,            /* 亚硝酸盐 mg/L 以氮计 */
+    no3: 5,               /* 硝酸盐 mg/L 以氮计 */
+    o2: 7.8,              /* 溶解氧 mg/L */
+    gutN: 0,              /* 肠道里待排的氮 mg */
+    fecalPoolG: 0, fecalPoolN: 0,   /* 待排出的粪便干重克 / 其中氮mg */
+    settledG: 2.0, settledN: 90,    /* 缸底粪便干重克 / 氮mg */
+    trappedG: 3.0, trappedN: 130,   /* 底滤截住的脏东西 */
+    waterTemp: 22, heaterOn: false,
+    wallAlgae: 0.10, greenWater: 0.05, pathogen: 0.15, chlorine: 0,
+    bacteria: P.maturity/100, nob: P.maturity/100*0.8,
+    peakTan:{val:0,t:0}, peakNo2:{val:0,t:0},
+    risk:{gill:0,nitrite:0,whiteSpot:0,belly:0,curled:0.1,hypoxia:0},
+    tempMinDay:22, tempMaxDay:22, tempSwing:0, lastDay:0, growthCm:0,
+    matureDay: P.maturity>=80?0:null,
+    clogEff: P.clog,
+    tailRed: 0.15,        /* 尾巴充血指数 0-1 */
+    history: [],
+    lastSample: -99,
+    fedFlash: 0
+  };
+  pushHistory(true);
+}
+var MEAL_TIMES = {1:[8],2:[8,18],3:[8,13,18],4:[7,11,15,19],5:[7,10,13,16,19]};
+function o2Sat(T){ return 14.652-0.41022*T+0.007991*T*T-0.000077774*T*T*T; }
+function nh3Fraction(){ /* 总氨氮里真正有毒的游离氨比例 */
+  var pKa = 0.09018 + 2729.92/(273.15+S.waterTemp);
+  return 1/(1+Math.pow(10,pKa-P.ph));
+}
+function doMeal(fast){
+  var d = derived();
+  var mealFeed = P.feed/P.meals;
+  var mealN = mealFeed*P.protein/100*0.16*1000; /* mg氮 */
+  var uneatenEff = Math.max(0, P.uneaten + (P.feeder==="auto"?-2:P.feeder==="wifi"?-3:0));
+  var eaten = 1-uneatenEff/100;
+  S.gutN += mealN*eaten*0.55;
+  S.fecalPoolG += mealFeed*0.30*eaten*FEEDS[P.feedBrand].fecalF;
+  S.fecalPoolN += mealN*eaten*0.20;
+  /* 没吃完的直接沉底 */
+  S.settledG += mealFeed*(1-eaten);
+  S.settledN += mealN*(1-eaten);
+  if(!fast) spawnPellets(Math.round(10+mealFeed*4));
+  S.fedFlash = 1;
+}
+function doWaterChange(){
+  var f = P.changePct/100, d = derived();
+  S.tan *= (1-f); S.no2 *= (1-f); S.no3 *= (1-f);
+  S.o2 += (o2Sat(S.waterTemp)-S.o2)*f*0.8;
+  S.waterTemp += (P.roomTemp-S.waterTemp)*f*0.6; /* 新水接近室温 */
+  S.chlorine += f*0.5*(1-DECHLOR[P.dechlor]); /* 自来水余氯约0.5mg/L */
+  S.tempSwing = Math.max(S.tempSwing, Math.abs(P.roomTemp-S.waterTemp)*f);
+  var siphon = Math.min(0.7, f*1.2); /* 抽水顺带吸走缸底粪便 */
+  S.settledG *= (1-siphon); S.settledN *= (1-siphon);
+}
+function doClean(){
+  S.trappedG *= 0.1; S.trappedN *= 0.1;
+  S.clogEff = 5;
+  S.bacteria *= 0.97; /* 洗棉带走一点细菌 */
+}
+function step(dt, fast){ /* dt 小时 */
+  var d = derived();
+  var prev = S.t; S.t += dt;
+  /* 事件:喂食 / 换水(20:00) / 洗棉(10:00) */
+  var dayPrev = Math.floor(prev/24), dayNow = Math.floor(S.t/24);
+  for(var day=dayPrev; day<=dayNow; day++){
+    MEAL_TIMES[P.meals].forEach(function(h){
+      var et = day*24+h;
+      if(et>prev && et<=S.t && P.feed>0) doMeal(fast);
+    });
+    var wc = day*24+20;
+    if(wc>prev && wc<=S.t && P.changePct>0) doWaterChange();
+    if(P.cleanDays>0 && day>0 && day%P.cleanDays===0){
+      var cl = day*24+10;
+      if(cl>prev && cl<=S.t) doClean();
+    }
+  }
+  /* 肠道排氨 */
+  var gutOut = S.gutN*(1-Math.exp(-0.18*dt));
+  S.gutN -= gutOut;
+  S.tan += gutOut/d.totalVol;
+  /* 排粪 */
+  var fecOut = 1-Math.exp(-0.10*dt);
+  S.settledG += S.fecalPoolG*fecOut; S.settledN += S.fecalPoolN*fecOut;
+  S.fecalPoolG *= (1-fecOut); S.fecalPoolN *= (1-fecOut);
+  /* 缸底粪便被吹进底滤 */
+  var swept = (1-Math.exp(-sweepRate(d.bottomSpeed)*dt))*COTTONS[P.cottonType].capture;
+  S.trappedG += S.settledG*swept; S.trappedN += S.settledN*swept;
+  S.settledG *= (1-swept); S.settledN *= (1-swept);
+  /* 粪便分解放氨 */
+  var decS = 1-Math.exp(-0.006*dt), decT = 1-Math.exp(-0.003*dt);
+  S.tan += (S.settledN*decS + S.trappedN*decT)/d.totalVol;
+  S.settledG *= (1-decS); S.settledN *= (1-decS);
+  S.trappedG *= (1-decT); S.trappedN *= (1-decT);
+  /* 硝化:氨 -> 亚硝酸盐 -> 硝酸盐 */
+  var o2Factor = Math.max(0.15, Math.min(1, S.o2/5));
+  var capMgH = d.capTan*1000/24*o2Factor;                       /* mg氮/小时 */
+  var aob = Math.min(S.tan*d.totalVol, capMgH*dt*S.tan/(S.tan+0.08));
+  S.tan -= aob/d.totalVol; S.no2 += aob/d.totalVol;
+  var nob = Math.min(S.no2*d.totalVol, capMgH*0.95*(S.bacteria>0?S.nob/S.bacteria:1)*dt*S.no2/(S.no2+0.02));
+  S.no2 -= nob/d.totalVol; S.no3 += nob/d.totalVol;
+  /* 细菌生长/衰退 */
+  if(S.tan>0.03) S.bacteria += 0.0065*S.bacteria*(1-S.bacteria/1.05)*dt;
+  else S.bacteria += (0.35-S.bacteria)*0.002*dt;
+  S.bacteria = Math.max(0.03, Math.min(1.1, S.bacteria));
+  if(S.no2>0.015) S.nob += 0.005*S.nob*(1-S.nob/1.05)*dt;
+  else S.nob += (0.30-S.nob)*0.002*dt;
+  S.nob = Math.max(0.02, Math.min(1.1, S.nob));
+  /* 过滤棉慢慢堵 */
+  S.clogEff = Math.min(92, S.clogEff + dt*0.03*(0.4+S.trappedG/8)*COTTONS[P.cottonType].clogRate);
+  /* 溶氧 */
+  var kLa = 0.25 + d.effFlow/d.totalVol*0.06 + P.air*0.35 + SPONGES[P.sponge].o2;
+  var fishResp = d.biomass/1000*210*Math.pow(2,(S.waterTemp-22)/10); /* mg氧/小时 */
+  var bactResp = (aob+nob)/dt*2.3;                              /* 硝化耗氧 */
+  S.o2 += (kLa*(o2Sat(S.waterTemp)-S.o2) - (fishResp+bactResp)/d.totalVol + (lightOnNow()?(S.wallAlgae+S.greenWater)*0.06:0))*dt;
+  S.o2 = Math.max(0.5, Math.min(o2Sat(S.waterTemp)+0.5, S.o2));
+  /* 缸温:室温散热 + 加热棒恒温 + 水泵发热 */
+  if(P.heaterW>0){
+    if(S.waterTemp<P.targetTemp-0.3) S.heaterOn=true;
+    else if(S.waterTemp>P.targetTemp+0.3) S.heaterOn=false;
+  }else S.heaterOn=false;
+  var heatW = (S.heaterOn?P.heaterW:0) + P.pumpW*0.7;
+  S.waterTemp += (heatW*3600/(d.totalVol*4186) - 0.02*(S.waterTemp-P.roomTemp))*dt;
+  S.waterTemp = Math.max(2, Math.min(38, S.waterTemp));
+  /* 灯光长藻:缸壁绿藻 + 绿水;鱼啃藻 */
+  var lightI = lightOnNow() ? (P.lightW/d.mainVol)*(P.lightType==="algae"?1.8:1.0) : 0;
+  var nutrient = Math.min(1.6, 0.4+S.no3*4.43/50);
+  S.wallAlgae += (lightI*0.012*nutrient - 0.0015 - d.biomass/1000*0.004*S.wallAlgae)*dt;
+  S.greenWater += (lightI*0.010*nutrient - 0.004)*dt;
+  S.pathogen += (0.002 + S.settledG*0.0006 + Math.max(0,S.tan-0.2)*0.01 - 0.003)*dt;
+  /* UVC 杀菌杀藻:效果看功率和过水量,放的位置影响折损 */
+  if(uvcOnNow()){
+    var placeF = {cell3:1.0, cell1:0.5, cell2:0.85, main:1.0}[P.uvcPlace];
+    var kill = (1-Math.exp(-P.uvcPower*7/Math.max(400,d.effFlow)))*d.turnover*placeF;
+    S.greenWater *= Math.exp(-kill*0.55*dt);
+    S.pathogen *= Math.exp(-kill*0.8*dt);
+    if(P.uvcPlace==="cell2"){ S.bacteria = Math.max(0.03, S.bacteria-0.002*dt*Math.min(1,P.uvcPower/11)); S.nob = Math.max(0.02, S.nob-0.002*dt*Math.min(1,P.uvcPower/11)); }
+  }
+  S.chlorine *= Math.exp(-0.25*dt);
+  S.wallAlgae = Math.max(0, Math.min(1, S.wallAlgae));
+  S.greenWater = Math.max(0, Math.min(1, S.greenWater));
+  S.pathogen = Math.max(0, Math.min(1, S.pathogen));
+  /* 尾巴充血:氨、亚硝酸盐、水流太急都会加重 */
+  var stress = Math.max(0,S.tan-0.15)*1.6 + Math.max(0,S.no2*3.29-0.25)*0.9
+             + Math.max(0,d.bottomSpeed-4.2)*0.12*OUTLET[P.outlet].stress
+             + Math.max(0,5.5-S.o2)*0.25
+             + (uvcOnNow()&&P.uvcPlace==="main" ? 0.35 : 0)
+             + Math.max(0,S.chlorine-0.05)*1.2;
+  if(stress>0.02) S.tailRed += Math.min(0.02,stress*0.01)*dt*4;
+  else S.tailRed -= 0.004*dt;
+  S.tailRed = Math.max(0, Math.min(1, S.tailRed));
+  /* 疾病风险:每种病对应具体参数 */
+  var dayNow2=Math.floor(S.t/24);
+  if(dayNow2!==S.lastDay){ S.lastDay=dayNow2; S.tempSwing=Math.max(0,S.tempMaxDay-S.tempMinDay)*0.5; S.tempMinDay=S.waterTemp; S.tempMaxDay=S.waterTemp; }
+  S.tempMinDay=Math.min(S.tempMinDay,S.waterTemp);
+  S.tempMaxDay=Math.max(S.tempMaxDay,S.waterTemp);
+  S.tempSwing=Math.max(S.tempSwing*0.999, S.tempMaxDay-S.tempMinDay);
+  var R=S.risk;
+  function approach(cur,target,rate){ return cur+(target-cur)*(1-Math.exp(-rate*dt)); }
+  R.gill = approach(R.gill, Math.min(1,Math.max(0,S.tan-0.15)*2.2+Math.max(0,S.chlorine-0.05)*2.5), 0.05);
+  R.nitrite = approach(R.nitrite, Math.min(1,Math.max(0,S.no2*3.29-0.2)*1.6), 0.08);
+  R.whiteSpot = approach(R.whiteSpot, Math.min(1, S.pathogen*0.55 + Math.max(0,S.tempSwing-1.5)*0.22 + Math.max(0,S.tan-0.2)*0.8 + (S.waterTemp<20?0.12:0)), 0.02);
+  var mealPct = d.biomass>0 ? (P.feed/P.meals)/d.biomass*100 : 0;
+  var pelletMismatch = Math.max(0, P.pellet-(P.fishLen*0.22)*1.7)*0.12;
+  R.belly = approach(R.belly, Math.min(1, Math.max(0,mealPct-0.9)*1.1 + Math.max(0,d.feedPctBW-2.2)*0.45 + (S.waterTemp<18?0.2:0)
+    + (P.sinking==="floating"?0.28:P.sinking==="slow"?0.10:0) + pelletMismatch), 0.06);
+  R.curled = approach(R.curled, Math.min(1, Math.max(0,d.bottomSpeed-3.6)*0.45*OUTLET[P.outlet].stress), 0.004);
+  R.hypoxia = approach(R.hypoxia, Math.min(1, Math.max(0,6.0-S.o2)*0.55 + R.nitrite*0.5), 0.10);
+  for(var rk in R) R[rk]=Math.max(0,Math.min(1,R[rk]));
+  S.growthCm += d.growthPerMonth/30/24*dt;
+  if(S.t-S.lastSample>=2) pushHistory(false);
+}
+function pushHistory(force){
+  if(S.tan>S.peakTan.val) S.peakTan={val:S.tan,t:S.t};
+  if(S.no2*3.29>S.peakNo2.val) S.peakNo2={val:S.no2*3.29,t:S.t};
+  if(S.matureDay===null && S.t>72 && S.peakTan.val>0.12 && S.tan<0.1 && S.no2*3.29<0.1)
+    S.matureDay=Math.floor(S.t/24);
+  S.history.push({ t:S.t, tan:S.tan, no2:S.no2*3.29, no3:S.no3*4.43 });
+  if(S.history.length>600) S.history.shift();
+  S.lastSample = S.t;
+}
+function advance(hours, fast){
+  var remain = hours;
+  while(remain>0){ var dt=Math.min(0.25,remain); step(dt,fast); remain-=dt; }
+}
+
+/* ============ 鱼 ============ */
+var fishes = [], pellets = [], flowDots = [], bubbles = [];
+var FISH_COLORS = [
+  {body:"#f0762a",tail:"#f59a4e",patch:null},
+  {body:"#f6f1e7",tail:"#f3e2c8",patch:"#e4572e"},
+  {body:"#d63c22",tail:"#e86a4a",patch:null},
+  {body:"#f6f1e7",tail:"#efe6d4",patch:"#3a3f44"},
+  {body:"#f2a03d",tail:"#f7c06a",patch:"#fff6e8"},
+  {body:"#e8e2d4",tail:"#f0e7d2",patch:"#c94f30"}
+];
+function seeded(i){ var x=Math.sin(i*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+function buildFish(){
+  fishes = [];
+  for(var i=0;i<P.fishCount;i++){
+    fishes.push({
+      x:0.08+seeded(i*3+1)*0.84, y:0.25+seeded(i*3+2)*0.55,
+      dir: seeded(i*5)>0.5?1:-1,
+      scale: 0.62+seeded(i*7+3)*0.73,
+      homeY: 0.16+seeded(i*17+4)*0.68,
+      phase: seeded(i*11)*Math.PI*2,
+      speed: 0.5+seeded(i*13)*0.7,
+      color: FISH_COLORS[i%FISH_COLORS.length],
+      turnAt: 0
+    });
+  }
+}
+function spawnPellets(n){
+  for(var i=0;i<n;i++) pellets.push({x:0.15+Math.random()*0.7,y:0.02,vy:0.05+Math.random()*0.05});
+  if(pellets.length>140) pellets.splice(0,pellets.length-140);
+}
+for(var fi=0;fi<110;fi++) flowDots.push({u:Math.random(),off:(Math.random()-0.5)});
+for(var bi=0;bi<40;bi++) bubbles.push({x:Math.random(),y:Math.random(),r:1+Math.random()*2.4,s:0.1+Math.random()*0.25});
+
+/* ============ 画鱼缸 ============ */
+var tank = document.getElementById("tank"), tctx = tank.getContext("2d");
+var chart = document.getElementById("chart"), cctx = chart.getContext("2d");
+function fitCanvas(cv, hRatio){
+  var w = cv.clientWidth, h = Math.round(w*hRatio);
+  var dpr = Math.min(2, window.devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr) || cv.height!==Math.round(h*dpr)){
+    cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+    cv.style.height = h+"px";
+  }
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:w,h:h};
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawFish(ctx,x,y,len,dir,wag,color,tailRed,resting,opts){
+  opts=opts||{};
+  ctx.save(); ctx.translate(x,y); if(opts.tilt)ctx.rotate(opts.tilt); ctx.scale(dir,opts.flip?-1:1);
+  var L=len, H=len*0.52;
+  /* 大尾巴 */
+  ctx.fillStyle=color.tail;
+  ctx.globalAlpha=0.92;
+  var wagY=Math.sin(wag)*H*0.22;
+  ctx.beginPath();
+  ctx.moveTo(-L*0.28,0);
+  ctx.quadraticCurveTo(-L*0.75,-H*0.85+wagY,-L*0.98,-H*0.55+wagY);
+  ctx.quadraticCurveTo(-L*0.78,0+wagY*0.6,-L*0.98,H*0.55+wagY);
+  ctx.quadraticCurveTo(-L*0.75,H*0.85+wagY,-L*0.28,0);
+  ctx.fill();
+  /* 尾巴充血 */
+  if(tailRed>0.03){
+    ctx.globalAlpha=Math.min(0.75,tailRed*0.85);
+    ctx.strokeStyle="#c22e2e"; ctx.lineWidth=Math.max(1,len*0.02);
+    for(var i=-2;i<=2;i++){
+      ctx.beginPath();
+      ctx.moveTo(-L*0.3,i*H*0.06);
+      ctx.quadraticCurveTo(-L*0.65,i*H*0.22+wagY*0.7,-L*0.92,i*H*0.26+wagY);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=0.92;
+  }
+  /* 身体 */
+  ctx.fillStyle=color.body;
+  ctx.beginPath();
+  ctx.moveTo(L*0.5,0);
+  ctx.quadraticCurveTo(L*0.34,-H*0.62,-L*0.05,-H*0.55);
+  ctx.quadraticCurveTo(-L*0.38,-H*0.42,-L*0.34,0);
+  ctx.quadraticCurveTo(-L*0.38,H*0.42,-L*0.05,H*0.55);
+  ctx.quadraticCurveTo(L*0.34,H*0.62,L*0.5,0);
+  ctx.fill();
+  if(color.patch){
+    ctx.fillStyle=color.patch; ctx.globalAlpha=0.9;
+    ctx.beginPath(); ctx.ellipse(L*0.02,-H*0.14,L*0.17,H*0.22,0.4,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(L*0.38,H*0.05,L*0.13,H*0.24,0,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=0.92;
+  }
+  /* 头瘤 */
+  ctx.fillStyle=color.body;
+  ctx.beginPath(); ctx.ellipse(L*0.4,-H*0.16,L*0.16,H*0.3,0,0,Math.PI*2); ctx.fill();
+  /* 胸鳍 */
+  ctx.fillStyle=color.tail;
+  ctx.beginPath();
+  ctx.ellipse(L*0.12,H*0.34,L*0.16,H*0.13,0.7+Math.sin(wag*1.3)*0.25,0,Math.PI*2);
+  ctx.fill();
+  /* 鳃部发红 */
+  if(opts.gill>0.25){
+    ctx.globalAlpha=Math.min(0.8,opts.gill);
+    ctx.fillStyle="#c22e2e";
+    ctx.beginPath(); ctx.ellipse(L*0.30,0,L*0.07,H*0.34,0.25,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=0.92;
+  }
+  /* 白点 */
+  if(opts.whiteSpot>0.35){
+    ctx.fillStyle="rgba(255,255,255,0.95)";
+    var spots=Math.round(opts.whiteSpot*16);
+    for(var wi=0;wi<spots;wi++){
+      var wx=-L*0.3+seeded(wi*3+opts.seed)*L*0.75;
+      var wy2=(seeded(wi*7+opts.seed)-0.5)*H*0.8;
+      ctx.beginPath(); ctx.arc(wx,wy2,Math.max(1,len*0.022),0,Math.PI*2); ctx.fill();
+    }
+  }
+  /* 眼睛 */
+  ctx.globalAlpha=1; ctx.fillStyle="#1c2428";
+  ctx.beginPath(); ctx.arc(L*0.42,-H*0.08,Math.max(1.1,len*0.026),0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+var animT = 0;
+function drawTank(dtReal){
+  var size = fitCanvas(tank, tank.clientWidth<560?0.98:0.60);
+  var W=size.w,H=size.h,ctx=tctx,d=derived();
+  animT += dtReal;
+  /* 背景墙 */
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#17414f"); bg.addColorStop(1,"#0b2833");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  /* 主缸几何 */
+  var tx=W*0.045, tw=W*0.91, ty=H*0.05, th=H*0.56;
+  var waterH=th*(P.depth/80), wy=ty+th-waterH;
+  /* 水体:越浑越黄绿 */
+  var turb=Math.min(1,(S.tan*1.4+S.no2*3.29*0.8+S.settledG*0.05+S.greenWater*0.8));
+  var wg=ctx.createLinearGradient(0,wy,0,ty+th);
+  wg.addColorStop(0,"rgba("+(52+turb*70)+","+(140-turb*30)+","+(150-turb*70)+",0.88)");
+  wg.addColorStop(1,"rgba("+(24+turb*60)+","+(92-turb*22)+","+(104-turb*52)+",0.95)");
+  ctx.fillStyle=wg; ctx.fillRect(tx,wy,tw,waterH);
+  /* 水面波光 */
+  ctx.strokeStyle="rgba(255,255,255,0.5)"; ctx.lineWidth=1.4;
+  ctx.beginPath();
+  for(var x=0;x<=tw;x+=8){
+    var yy=wy+Math.sin(x*0.05+animT*2.2)*1.6;
+    if(x===0)ctx.moveTo(tx+x,yy);else ctx.lineTo(tx+x,yy);
+  }
+  ctx.stroke();
+  /* 出水口水流扇形 */
+  var jetLen=tw*Math.min(0.92,0.18+d.effFlow/6000*0.8);
+  var jetY = P.outlet==="up"? wy+waterH*0.12 : wy+waterH*0.18;
+  var jetGrad=ctx.createLinearGradient(tx,0,tx+jetLen,0);
+  jetGrad.addColorStop(0,"rgba(220,245,255,0.40)"); jetGrad.addColorStop(1,"rgba(220,245,255,0)");
+  ctx.fillStyle=jetGrad;
+  ctx.beginPath();
+  var spread=waterH*(P.outlet==="down"?0.55:0.30);
+  ctx.moveTo(tx+6,jetY-4);
+  ctx.quadraticCurveTo(tx+jetLen*0.6,jetY+(P.outlet==="down"?spread*0.7:P.outlet==="up"?-spread*0.4:spread*0.25),tx+jetLen,jetY+(P.outlet==="down"?spread:P.outlet==="up"?-spread*0.6:spread*0.5));
+  ctx.quadraticCurveTo(tx+jetLen*0.6,jetY+spread*0.5,tx+6,jetY+6);
+  ctx.closePath(); ctx.fill();
+  /* 缸底粪便 */
+  var fecCount=Math.round(Math.min(170,S.settledG*16));
+  ctx.fillStyle="rgba(74,56,32,0.9)";
+  for(var i=0;i<fecCount;i++){
+    var fx=tx+6+seeded(i*3+40)*(tw-12);
+    /* 水流够大时粪便往溢流口(右侧)聚 */
+    var pull=Math.min(0.75,Math.max(0,(d.bottomSpeed-1.2))*0.22);
+    fx=fx+(tx+tw-14-fx)*pull*seeded(i*7+41);
+    var fy=ty+th-3-seeded(i*5+42)*5;
+    ctx.beginPath(); ctx.ellipse(fx,fy,2.6+seeded(i)*2.4,1.3,seeded(i*9)*3,0,Math.PI*2); ctx.fill();
+  }
+  /* 水妖精 */
+  if(P.sponge!=="none"){
+    var spX=tx+tw*0.085, spW=tw*0.045, spH=waterH*0.34;
+    ctx.fillStyle="#2e2a26";
+    roundRect(ctx,spX-spW/2,ty+th-spH,spW,spH,4); ctx.fill();
+    ctx.strokeStyle="rgba(200,190,170,0.35)"; ctx.lineWidth=1;
+    for(var spi=1;spi<5;spi++){ctx.beginPath();ctx.moveTo(spX-spW/2,ty+th-spH+spi*spH/5);ctx.lineTo(spX+spW/2,ty+th-spH+spi*spH/5);ctx.stroke()}
+    ctx.strokeStyle="rgba(220,240,245,0.8)"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(spX,ty+th-spH); ctx.lineTo(spX,wy+waterH*0.18); ctx.stroke();
+  }
+  /* 温度计 */
+  if(P.thermometer!=="none"){
+    var thX=tx+tw*0.955;
+    ctx.fillStyle="rgba(240,248,250,0.9)";
+    roundRect(ctx,thX-3,wy+waterH*0.10,6,waterH*0.34,3); ctx.fill();
+    ctx.fillStyle="#c22e2e";
+    var thFrac=Math.max(0.08,Math.min(0.95,(S.waterTemp-10)/22));
+    ctx.fillRect(thX-1.4,wy+waterH*0.10+waterH*0.34*(1-thFrac),2.8,waterH*0.34*thFrac);
+  }
+  /* 自动喂食器 */
+  if(P.feeder!=="hand"){
+    ctx.fillStyle="#22333a";
+    roundRect(ctx,tx+tw*0.06,ty-16,tw*0.11,15,4); ctx.fill();
+    ctx.fillStyle="#f0762a";
+    ctx.beginPath(); ctx.arc(tx+tw*0.115,ty-8.5,3,0,Math.PI*2); ctx.fill();
+  }
+  /* 产卵刷 */
+  ctx.strokeStyle="rgba(46,140,80,0.85)"; ctx.lineWidth=2;
+  var brushX=tx+tw*0.78;
+  if(P.brush!=="none"){
+  for(var bI=0;bI<9;bI++){
+    ctx.beginPath();
+    ctx.moveTo(brushX+(bI-4)*2.2,ty+th-2);
+    ctx.quadraticCurveTo(brushX+(bI-4)*4,ty+th-waterH*0.24,brushX+(bI-4)*5.5+Math.sin(animT*1.5+bI)*2,ty+th-waterH*0.42);
+    ctx.stroke();
+  }
+  }
+  /* 鱼 */
+  var stressed=Math.min(1,S.tan*1.2+S.no2*3.29*0.8+Math.max(0,5.5-S.o2)*0.3+S.risk.gill*0.7);
+  var gasping=S.o2<5.5||S.risk.nitrite>0.45;
+  fishes.forEach(function(f,idx){
+    var lenPx=(P.fishLen*f.scale)/95*tw*0.60;
+    var resting=stressed>0.5 && idx%3===0;
+    var bellyUp=S.risk.belly>0.55 && idx%4===0;
+    var targetY=bellyUp?0.08:(resting?0.93:(gasping&&idx%2===0?0.10:f.homeY+0.07*Math.sin(animT*0.35+f.phase)));
+    f.y+=(targetY-f.y)*Math.min(1,dtReal*0.5);
+    var swim=(resting?0.004:0.016*f.speed*(1-stressed*0.55))*(0.7+P.fishLen/18);
+    f.x+=f.dir*swim*dtReal*3.2;
+    /* 出水口附近被水流推 */
+    if(f.y<0.35 && f.x<0.30) f.x+=d.effFlow/6000*0.03*dtReal;
+    if(f.x>0.94){f.x=0.94;f.dir=-1}
+    if(f.x<0.06){f.x=0.06;f.dir=1}
+    if(Math.random()<dtReal*0.05) f.dir*=-1;
+    var px=tx+f.x*tw, py=wy+f.y*(waterH-lenPx*0.4)+lenPx*0.2;
+    py+=Math.sin(animT*1.8+f.phase)*2;
+    drawFish(ctx,px,py,lenPx,f.dir,animT*(resting||bellyUp?1.6:6.5)*f.speed+f.phase,f.color,S.tailRed,resting,{
+      flip:bellyUp, tilt:bellyUp?Math.sin(animT*0.8+f.phase)*0.35:0,
+      gill:S.risk.gill, whiteSpot:S.risk.whiteSpot, seed:idx*31+7
+    });
+  });
+  /* 喂食颗粒 */
+  pellets=pellets.filter(function(p){return p.y<0.97});
+  ctx.fillStyle="#8a5a2b";
+  pellets.forEach(function(p){
+    p.y+=p.vy*dtReal*(P.sinking==="floating"?0.12:P.sinking==="slow"?0.45:1);
+    p.x+=d.bottomSpeed*0.004*dtReal;
+    ctx.beginPath(); ctx.arc(tx+p.x*tw,wy+p.y*waterH,2.2,0,Math.PI*2); ctx.fill();
+  });
+  /* 气泡(水妖精) */
+  if(P.air>0){
+    ctx.fillStyle="rgba(230,250,255,0.65)";
+    bubbles.forEach(function(bb){
+      bb.y-=bb.s*dtReal*(0.5+P.air*0.25);
+      if(bb.y<0){bb.y=1;bb.x=0.06+Math.random()*0.05}
+      ctx.beginPath(); ctx.arc(tx+(0.07+bb.x*0.04)*tw,wy+bb.y*waterH,bb.r,0,Math.PI*2); ctx.fill();
+    });
+  }
+  /* 缸壁绿藻 */
+  if(S.wallAlgae>0.03){
+    ctx.fillStyle="rgba(52,140,64,"+(S.wallAlgae*0.38)+")";
+    ctx.fillRect(tx,wy,7,waterH); ctx.fillRect(tx+tw-7,wy,7,waterH);
+    ctx.fillRect(tx,ty+th-8,tw,8);
+    ctx.fillStyle="rgba(52,140,64,"+(S.wallAlgae*0.16)+")";
+    ctx.fillRect(tx,wy,tw,waterH);
+  }
+  /* 加热棒 */
+  if(P.heaterW>0){
+    var hx=tx+tw*0.045;
+    ctx.fillStyle=S.heaterOn?"rgba(255,110,60,0.95)":"rgba(120,140,145,0.9)";
+    roundRect(ctx,hx,wy+waterH*0.22,7,waterH*0.62,3.5); ctx.fill();
+    if(S.heaterOn){
+      ctx.strokeStyle="rgba(255,160,90,0.55)"; ctx.lineWidth=2;
+      for(var hi=0;hi<3;hi++){
+        ctx.beginPath();
+        ctx.moveTo(hx+3+hi*2-2,wy+waterH*0.20);
+        ctx.quadraticCurveTo(hx+8+hi*2,wy+waterH*0.12,hx+3+hi*2-2,wy+waterH*0.04);
+        ctx.stroke();
+      }
+    }
+  }
+  /* 主缸玻璃 */
+  ctx.strokeStyle="rgba(200,235,240,0.85)"; ctx.lineWidth=2.5;
+  ctx.strokeRect(tx,ty,tw,th);
+  /* 溢流口 */
+  ctx.fillStyle="rgba(200,235,240,0.9)";
+  ctx.fillRect(tx+tw-16,wy-2,16,5);
+  /* 柜体 */
+  ctx.fillStyle="#123039"; ctx.fillRect(tx-4,ty+th+3,tw+8,H*0.035);
+  /* 底滤 */
+  var sx=W*0.13, sw=W*0.74, sy=H*0.70, sh=H*0.25;
+  var swaterY=sy+sh*0.16;
+  ctx.fillStyle="rgba(38,104,118,0.92)"; ctx.fillRect(sx,swaterY,sw,sy+sh-swaterY);
+  var cellW=sw/3;
+  /* 第一格:过滤棉(越堵越脏) */
+  var dirt=Math.min(1,S.clogEff/100+S.trappedG*0.03);
+  ctx.fillStyle="rgb("+Math.round(238-dirt*110)+","+Math.round(240-dirt*105)+","+Math.round(232-dirt*95)+")";
+  ctx.fillRect(sx+5,swaterY+4,cellW-10,sh*0.34);
+  if(P.cottonType==="magic"||P.cottonType==="rattan"){
+    ctx.fillStyle="rgba(70,110,150,0.85)";
+    ctx.fillRect(sx+5,swaterY+4,cellW-10,5);
+  }
+  ctx.strokeStyle="rgba(90,110,110,0.5)"; ctx.lineWidth=1;
+  for(var li=0;li<4;li++){ctx.beginPath();ctx.moveTo(sx+5,swaterY+4+li*sh*0.09);ctx.lineTo(sx+cellW-5,swaterY+4+li*sh*0.09);ctx.stroke()}
+  /* 第二格:流化床/滤材 */
+  if(P.mediaType==="k1"){
+    ctx.fillStyle="rgba(240,246,244,0.95)";
+    var k1n=Math.round(Math.min(90,P.mediaL*16));
+    for(var ki=0;ki<k1n;ki++){
+      var kx=sx+cellW+8+seeded(ki*3+80)*(cellW-16);
+      var ky=sy+sh-8-seeded(ki*5+81)*(sh*0.55)-Math.abs(Math.sin(animT*2.4+ki))*sh*0.16;
+      ctx.beginPath(); ctx.arc(kx,ky,3.2,0,Math.PI*2); ctx.fill();
+    }
+    /* 氧气盘气泡 */
+    ctx.fillStyle="rgba(230,250,255,0.7)";
+    for(var gb=0;gb<14;gb++){
+      var gy=sy+sh-6-((animT*0.25+seeded(gb*3+90))%1)*(sh*0.62);
+      ctx.beginPath(); ctx.arc(sx+cellW+cellW*(0.2+seeded(gb*7+91)*0.6),gy,1.8,0,Math.PI*2); ctx.fill();
+    }
+  }else if(P.mediaType!=="cotton"){
+    ctx.fillStyle=P.mediaType==="ceramic"?"#cbb79a":"#b9c4c2";
+    var mn=Math.round(Math.min(70,P.mediaL*12));
+    for(var mi=0;mi<mn;mi++){
+      var mx=sx+cellW+8+seeded(mi*3+100)*(cellW-16);
+      var my=sy+sh-7-Math.floor(mi/9)*7-seeded(mi)*3;
+      if(my<swaterY+8)continue;
+      ctx.beginPath(); ctx.arc(mx,my,4.4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="rgba(40,60,66,0.55)";
+      ctx.beginPath(); ctx.arc(mx,my,1.7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=P.mediaType==="ceramic"?"#cbb79a":"#b9c4c2";
+    }
+  }
+  /* 第三格:水泵 */
+  var pumpX=sx+cellW*2+cellW*0.34, pumpY=sy+sh*0.52;
+  ctx.fillStyle="#22333a"; roundRect(ctx,pumpX,pumpY,cellW*0.34,sh*0.4,5); ctx.fill();
+  ctx.fillStyle="#f0762a"; ctx.beginPath(); ctx.arc(pumpX+cellW*0.17,pumpY+sh*0.2,Math.min(9,cellW*0.07),0,Math.PI*2); ctx.fill();
+  /* 隔板 */
+  ctx.strokeStyle="rgba(200,235,240,0.8)"; ctx.lineWidth=2;
+  ctx.strokeRect(sx,sy,sw,sh);
+  ctx.beginPath();
+  ctx.moveTo(sx+cellW,sy+sh*0.30); ctx.lineTo(sx+cellW,sy+sh);
+  ctx.moveTo(sx+cellW*2,sy); ctx.lineTo(sx+cellW*2,sy+sh*0.70);
+  ctx.stroke();
+  /* 管路:溢流下水 + 回水 */
+  ctx.strokeStyle="rgba(170,220,228,0.75)"; ctx.lineWidth=5; ctx.lineCap="round";
+  ctx.beginPath(); /* 下水:主缸右 -> 底滤第一格 */
+  ctx.moveTo(tx+tw-8,wy+6); ctx.lineTo(tx+tw-8,sy-8); ctx.lineTo(sx+cellW*0.5,sy-8); ctx.lineTo(sx+cellW*0.5,swaterY+8);
+  ctx.stroke();
+  ctx.beginPath(); /* 回水:水泵 -> 主缸左出水口 */
+  ctx.moveTo(pumpX+cellW*0.17,pumpY); ctx.lineTo(pumpX+cellW*0.17,ty+th+H*0.022);
+  ctx.lineTo(tx+8,ty+th+H*0.022); ctx.lineTo(tx+8,jetY);
+  ctx.stroke();
+  ctx.lineCap="butt";
+  /* 水流粒子沿回路走 */
+  var path=[
+    [tx+10,jetY],[tx+tw*0.55,wy+waterH*0.30],[tx+tw-14,wy+waterH*0.22],
+    [tx+tw-8,sy-8],[sx+cellW*0.5,sy-8],[sx+cellW*0.5,sy+sh*0.55],
+    [sx+cellW*1.5,sy+sh*0.72],[sx+cellW*2.5,sy+sh*0.45],
+    [pumpX+cellW*0.17,ty+th+H*0.022],[tx+8,ty+th+H*0.022],[tx+8,jetY]
+  ];
+  var segLens=[],totalLen=0;
+  for(var si=0;si<path.length;si++){
+    var a=path[si],b2=path[(si+1)%path.length];
+    var L=Math.hypot(b2[0]-a[0],b2[1]-a[1]); segLens.push(L); totalLen+=L;
+  }
+  ctx.fillStyle="rgba(225,248,255,0.85)";
+  var flowSpeed=0.008+d.effFlow/6000*0.05;
+  flowDots.forEach(function(fd){
+    fd.u=(fd.u+flowSpeed*dtReal)%1;
+    var dist=fd.u*totalLen,acc=0,px=0,py=0;
+    for(var sj=0;sj<path.length;sj++){
+      if(dist<=acc+segLens[sj]){
+        var f2=segLens[sj]>0?(dist-acc)/segLens[sj]:0;
+        var pa=path[sj],pb=path[(sj+1)%path.length];
+        px=pa[0]+(pb[0]-pa[0])*f2; py=pa[1]+(pb[1]-pa[1])*f2;
+        break;
+      }
+      acc+=segLens[sj];
+    }
+    ctx.beginPath(); ctx.arc(px,py+fd.off*4,1.7,0,Math.PI*2); ctx.fill();
+  });
+  /* UVC 灯管发光 */
+  if(P.uvcPower>0){
+    var uvcX = P.uvcPlace==="cell1"?sx+cellW*0.5 : P.uvcPlace==="cell2"?sx+cellW*1.5 : P.uvcPlace==="cell3"?sx+cellW*2.82 : tx+tw*0.5;
+    var uvcY = P.uvcPlace==="main"? wy+waterH*0.14 : sy+sh*0.42;
+    var uvcOn = uvcOnNow();
+    if(uvcOn){
+      var ug=ctx.createRadialGradient(uvcX,uvcY,2,uvcX,uvcY,cellW*0.55);
+      ug.addColorStop(0,"rgba(190,120,255,0.55)"); ug.addColorStop(1,"rgba(190,120,255,0)");
+      ctx.fillStyle=ug; ctx.beginPath(); ctx.arc(uvcX,uvcY,cellW*0.55,0,Math.PI*2); ctx.fill();
+    }
+    ctx.fillStyle=uvcOn?"#c99aff":"rgba(150,150,165,0.8)";
+    roundRect(ctx,uvcX-3,uvcY-sh*0.22,6,sh*0.44,3); ctx.fill();
+  }
+  /* 鱼缸灯 */
+  if(P.lightType!=="none"&&P.lightW>0){
+    var lampOn=lightOnNow();
+    ctx.fillStyle="#22333a"; roundRect(ctx,tx+tw*0.22,ty-9,tw*0.56,7,3); ctx.fill();
+    if(lampOn){
+      var lg=ctx.createLinearGradient(0,ty,0,wy+waterH*0.7);
+      lg.addColorStop(0,P.lightType==="algae"?"rgba(190,255,170,0.30)":"rgba(255,246,200,0.26)");
+      lg.addColorStop(1,"rgba(255,246,200,0)");
+      ctx.fillStyle=lg;
+      ctx.beginPath();
+      ctx.moveTo(tx+tw*0.24,ty-2); ctx.lineTo(tx+tw*0.76,ty-2);
+      ctx.lineTo(tx+tw*0.88,wy+waterH*0.7); ctx.lineTo(tx+tw*0.12,wy+waterH*0.7);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  /* 标签 */
+  ctx.fillStyle="rgba(235,248,250,0.95)";
+  ctx.font="600 "+Math.max(11,Math.min(14,W*0.016))+"px 'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.textAlign="left";
+  ctx.fillText("主缸 "+Math.round(d.mainVol)+" 升 · "+P.fishCount+" 条"+(displayTemp()===null?"":" · "+fmt(displayTemp(),1)+"°C"),tx+10,ty+18);
+  ctx.textAlign="right";
+  ctx.fillText("溢流",tx+tw-20,wy-8>ty+14?wy-8:ty+18);
+  ctx.textAlign="center";
+  var mediaName={k1:"流化床",ceramic:"陶瓷环",house:"细菌屋",quartz:"石英球",cotton:"空着"}[P.mediaType];
+  ctx.fillText("过滤棉",sx+cellW*0.5,sy+sh-6);
+  ctx.fillText(mediaName,sx+cellW*1.5,sy+sh-6);
+  ctx.fillText("水泵",sx+cellW*2.5,sy+sh-6);
+  ctx.textAlign="left";
+  ctx.fillText("底滤约 35 升",sx,sy-8);
+  ctx.textAlign="right";
+  ctx.fillText("流量 "+Math.round(d.effFlow)+" 升/小时",sx+sw,sy-8);
+  ctx.textAlign="left";
+}
+
+/* ============ 曲线 ============ */
+function drawChart(){
+  var w=chart.clientWidth,h=220;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  if(chart.width!==Math.round(w*dpr)){chart.width=Math.round(w*dpr);chart.height=Math.round(h*dpr);chart.style.height=h+"px"}
+  cctx.setTransform(dpr,0,0,dpr,0,0);
+  var dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var ink=dark?"#93aeb4":"#5b737c", grid=dark?"#23414b":"#d8e4df";
+  cctx.clearRect(0,0,w,h);
+  var padL=38,padR=38,padT=12,padB=26,pw=w-padL-padR,ph=h-padT-padB;
+  var hist=S.history;
+  var tMax=Math.max(24*3,S.t), tMin=Math.max(0,tMax-24*30);
+  var leftMax=0.25,rightMax=60;
+  hist.forEach(function(p){
+    if(p.t<tMin)return;
+    leftMax=Math.max(leftMax,p.tan*1.15,p.no2*1.15);
+    rightMax=Math.max(rightMax,p.no3*1.15);
+  });
+  cctx.font="11px 'PingFang SC','Microsoft YaHei',sans-serif";
+  cctx.strokeStyle=grid;cctx.lineWidth=1;cctx.fillStyle=ink;
+  for(var g=0;g<=4;g++){
+    var y=padT+ph*g/4;
+    cctx.beginPath();cctx.moveTo(padL,y);cctx.lineTo(padL+pw,y);cctx.stroke();
+    cctx.textAlign="right";cctx.fillText(fmt(leftMax*(1-g/4),2),padL-5,y+4);
+    cctx.textAlign="left";cctx.fillText(Math.round(rightMax*(1-g/4)),padL+pw+5,y+4);
+  }
+  var spanDays=(tMax-tMin)/24;
+  cctx.textAlign="center";
+  for(var dd=0;dd<=4;dd++){
+    var tx2=padL+pw*dd/4;
+    cctx.fillText("第"+Math.round((tMin+ (tMax-tMin)*dd/4)/24)+"天",tx2,h-8);
+  }
+  function line(key,max,color){
+    cctx.strokeStyle=color;cctx.lineWidth=2;cctx.beginPath();
+    var started=false;
+    hist.forEach(function(p){
+      if(p.t<tMin)return;
+      var x=padL+(p.t-tMin)/(tMax-tMin)*pw;
+      var y=padT+ph-Math.min(1,p[key]/max)*ph;
+      if(!started){cctx.moveTo(x,y);started=true}else cctx.lineTo(x,y);
+    });
+    cctx.stroke();
+  }
+  function peakMark(peak,color,label){
+    if(peak.val<0.08||peak.t<tMin||peak.t>tMax) return;
+    var x=padL+(peak.t-tMin)/(tMax-tMin)*pw;
+    var y=padT+ph-Math.min(1,peak.val/leftMax)*ph;
+    cctx.fillStyle=color;
+    cctx.beginPath();cctx.arc(x,y,3.5,0,Math.PI*2);cctx.fill();
+    cctx.font="11px 'PingFang SC','Microsoft YaHei',sans-serif";
+    cctx.textAlign=x>padL+pw-90?"right":"left";
+    cctx.fillText(label+" 第"+Math.floor(peak.t/24)+"天 "+fmt(peak.val,2),x+(x>padL+pw-90?-6:6),Math.max(12,y-7));
+  }
+  if(S.matureDay!==null&&S.matureDay>0){
+    var mt=S.matureDay*24;
+    if(mt>=tMin&&mt<=tMax){
+      var mx=padL+(mt-tMin)/(tMax-tMin)*pw;
+      cctx.strokeStyle="#1e7a46";cctx.setLineDash([4,4]);cctx.lineWidth=1.2;
+      cctx.beginPath();cctx.moveTo(mx,padT);cctx.lineTo(mx,padT+ph);cctx.stroke();
+      cctx.setLineDash([]);
+      cctx.fillStyle="#1e7a46";cctx.textAlign="left";
+      cctx.font="11px 'PingFang SC','Microsoft YaHei',sans-serif";
+      cctx.fillText("硝化成熟 第"+S.matureDay+"天",mx+5,padT+12);
+    }
+  }
+  line("no3",rightMax,"#0e7c86");
+  line("no2",leftMax,"#8e44ad");
+  line("tan",leftMax,"#e4572e");
+  peakMark(S.peakTan,"#e4572e","氨峰");
+  peakMark(S.peakNo2,"#8e44ad","亚硝酸盐峰");
+  cctx.textAlign="left";
+}
+
+/* ============ 读数面板 ============ */
+var GAUGES=[
+  {id:"tan",name:"总氨氮 TAN",unit:"mg/L",get:function(){return S.tan},max:1,fmt:2,
+   level:function(v){return v<0.1?0:v<0.25?1:v<0.5?2:3},
+   note:function(v){return "游离氨 NH₃ 约 "+fmt(v*nh3Fraction(),3)+" mg/L"}},
+  {id:"no2",name:"亚硝酸盐 NO₂⁻",unit:"mg/L",get:function(){return S.no2*3.29},max:2,fmt:2,
+   level:function(v){return v<0.1?0:v<0.3?1:v<0.8?2:3},
+   note:function(){return "成熟的缸应该测不出来"}},
+  {id:"no3",name:"硝酸盐 NO₃⁻",unit:"mg/L",get:function(){return S.no3*4.43},max:100,fmt:0,
+   level:function(v){return v<40?0:v<60?1:v<100?2:3},
+   note:function(){return "靠换水带走,目标 40 以下"}},
+  {id:"o2",name:"溶解氧",unit:"mg/L",get:function(){return S.o2},max:10,fmt:1,
+   level:function(v){return v>6.5?0:v>5.5?1:v>4.5?2:3},
+   note:function(){return "饱和约 "+fmt(o2Sat(S.waterTemp),1)+" mg/L"}},
+  {id:"temp",name:"缸温",unit:"°C",get:function(){var t=displayTemp();return t===null?0:t},max:32,fmt:1,
+   level:function(v){return v>=18&&v<=27?0:(v>=16&&v<=29?1:3)},
+   note:function(){return P.thermometer==="none"?"没装温度计,读数不显示":(P.heaterW>0?("加热棒 "+P.heaterW+"W,目标 "+fmt(P.targetTemp,1)+"°C"+(S.heaterOn?",正在加热":"")):("不加热,室温 "+fmt(P.roomTemp,1)+"°C"))}},
+  {id:"health",name:"鱼的状态",unit:"分",get:function(){return healthScore()},max:100,fmt:0,
+   level:function(v){return v>85?0:v>70?1:v>50?2:3},
+   note:function(){return S.tailRed>0.45?"尾巴充血明显":S.tailRed>0.2?"尾巴有点充血":"尾巴干净"}}
+];
+function healthScore(){
+  var d=derived();
+  var s=100;
+  s-=Math.min(45,Math.max(0,S.tan-0.1)*70);
+  s-=Math.min(35,Math.max(0,S.no2*3.29-0.1)*45);
+  s-=Math.min(20,Math.max(0,S.no3*4.43-40)*0.25);
+  s-=Math.min(40,Math.max(0,6.5-S.o2)*16);
+  s-=S.tailRed*18;
+  s-=Math.min(12,Math.max(0,d.bottomSpeed-4.5)*4);
+  s-=Math.min(18,Math.max(0,S.pathogen-0.35)*30);
+  s-=Math.min(10,Math.max(0,S.greenWater-0.5)*16);
+  s-=Math.min(25,Math.max(0,16-S.waterTemp)*3+Math.max(0,S.waterTemp-30)*4);
+  s-=Math.min(15,Math.max(0,S.chlorine-0.05)*40);
+  s-=S.risk.gill*16+S.risk.whiteSpot*14+S.risk.belly*12+S.risk.curled*8;
+  return Math.max(0,Math.round(s));
+}
+var gaugeEls={};
+function buildGauges(){
+  var box=document.getElementById("gauges");
+  GAUGES.forEach(function(g){
+    var el=document.createElement("div");el.className="gauge";
+    el.innerHTML='<div class="name"></div><div class="val"></div><div class="bar"><i></i></div><div class="note"></div>';
+    el.querySelector(".name").textContent=g.name;
+    box.appendChild(el);
+    gaugeEls[g.id]={val:el.querySelector(".val"),bar:el.querySelector(".bar i"),note:el.querySelector(".note")};
+  });
+}
+var LEVEL_COLORS=["var(--good)","#c9a227","var(--warn)","var(--bad)"];
+function updateGauges(){
+  GAUGES.forEach(function(g){
+    var v=g.get(),els=gaugeEls[g.id];
+    els.val.innerHTML=fmt(v,g.fmt)+' <small>'+g.unit+'</small>';
+    els.bar.style.width=Math.min(100,v/g.max*100)+"%";
+    els.bar.style.background=LEVEL_COLORS[g.level(v)];
+    els.note.textContent=g.note(v);
+  });
+}
+function updateDerived(){
+  var d=derived();
+  var rows=[
+    ["全缸总水量","主缸 "+Math.round(d.mainVol)+" 升 + 底滤 35 升",Math.round(d.totalVol)+" 升"],
+    ["鱼的总重量","每条约 "+Math.round(d.fishWeight)+" 克",fmt(d.biomass/1000,2)+" 公斤"],
+    ["喂食量占体重","每顿 "+fmt(P.feed/P.meals,1)+" 克",fmt(d.feedPctBW,1)+"% / 天"],
+    ["鱼生长速度","蛋白 "+P.protein+"%,"+({sinking:"沉性",floating:"浮性",slow:"缓沉"}[P.sinking])+"粮;已长 "+fmt(S.growthCm,2)+" 厘米,现平均约 "+fmt(d.effLen,1)+" 厘米","约 "+fmt(d.growthPerMonth,2)+" 厘米/月"],
+    ["每天产粪便","干重;湿粪便约 "+fmt(d.fecalDry*4,0)+" 克",fmt(d.fecalDry,1)+" 克干重"],
+    ["缸底现存粪便","底滤里截住 "+fmt(S.trappedG,1)+" 克",fmt(S.settledG,1)+" 克"],
+    ["每天产生的氨氮","鱼粮蛋白质 "+P.protein+"%",fmt(d.tanLoad,2)+" 克/天"],
+    ["硝化系统处理能力","细菌成熟度 "+Math.round(S.bacteria*100)+"%,过滤棉堵 "+Math.round(S.clogEff)+"%",fmt(d.capTan,2)+" 克/天"],
+    ["硝化负荷","超过 100% 氨氮就会往上涨",Math.round(d.loadRatio)+"%"],
+    ["水循环","每小时把全缸水过 "+fmt(d.turnover,1)+" 遍",Math.round(d.effFlow)+" 升/小时"],
+    ["出水口流速","25 毫米管口",fmt(d.jetSpeed,2)+" 米/秒"],
+    ["缸底水流速度","1.5 厘米/秒以上能吹动粪便",fmt(d.bottomSpeed,1)+" 厘米/秒"],
+    ["粪便被吹进底滤","每天的比例",Math.round(d.sweepPerDay*100)+"%"],
+    ["硝酸盐每天涨","不换水的话","+"+fmt(d.no3ProdIon,1)+" mg/L"],
+    ["维持硝酸盐≤40 需换水","每天至少",Math.ceil(d.needChange)+"%（约 "+Math.round(d.totalVol*d.needChange/100)+" 升）"],
+    ["水泵",P.pumpName+(P.pumpVariable?" "+P.gear+" 档":"")+",扬程 "+fmt(P.pumpHead,1)+" 米","约 "+P.pumpW+"W"],
+    ["加热棒",P.heaterW>0?("目标 "+fmt(P.targetTemp,1)+"°C,工作占空比约 "+Math.round(d.heaterDuty*100)+"%"):"不加热",P.heaterW>0?P.heaterW+"W":"—"],
+    ["缸壁绿藻 / 绿水","鱼会啃藻,绿水靠 UVC 和少开灯压",Math.round(S.wallAlgae*100)+"% / "+Math.round(S.greenWater*100)+"%"],
+    ["水里细菌量","UVC 开着会往下压",Math.round(S.pathogen*100)+"%"],
+    ["每天电费","水泵 "+fmt(d.elec.pump,2)+" 度 + 加热 "+fmt(d.elec.heater,2)+" 度 + 灯 "+fmt(d.elec.light,2)+" 度 + UVC "+fmt(d.elec.uvc,2)+" 度 + 气泵 "+fmt(d.elec.air,2)+" 度",
+      fmt(d.elec.total,2)+" 度 · "+fmt(d.elec.costDay,2)+" 元/天"],
+    ["每月电费","按 "+fmt(P.elecPrice,2)+" 元/度估算","约 "+Math.round(d.elec.costMonth)+" 元"],
+    ["增氧","气泵 "+AIR_PUMPS[P.airPump].watt+"W"+(P.sponge!=="none"?" + 水妖精":""),fmt(P.air,1)+" 升/分钟"],
+    ["物理过滤","拦截率 "+Math.round(COTTONS[P.cottonType].capture*100)+"%,过滤棉堵 "+Math.round(S.clogEff)+"%",{white:"白棉",magic:"白棉+魔毯",rattan:"魔毯+藤棉",bio:"生化棉"}[P.cottonType]],
+    ["余氯","换水后刺激鱼鳃,几小时散掉",fmt(S.chlorine,2)+" mg/L"],
+    ["氨峰",S.peakTan.val>0.05?("第 "+Math.floor(S.peakTan.t/24)+" 天出现"):"还没出现",fmt(S.peakTan.val,2)+" mg/L"],
+    ["亚硝酸盐峰",S.peakNo2.val>0.05?("第 "+Math.floor(S.peakNo2.t/24)+" 天出现"):"还没出现",fmt(S.peakNo2.val,2)+" mg/L"],
+    ["硝化成熟","氨氮和亚硝酸盐都压到 0.1 以下",S.matureDay===null?"还没成熟":(S.matureDay===0?"开缸已成熟":"第 "+S.matureDay+" 天")],
+    ["繁殖状态",P.brush==="none"?"没放产卵刷":(S.waterTemp>=18&&S.waterTemp<=22?"水温在 18–22°C 甩卵区间,换水刺激后盯追尾":"水温不在 18–22°C 甩卵区间"),
+      P.brush==="none"?"—":(S.waterTemp>=18&&S.waterTemp<=22?"容易甩卵":"等水温合适")]
+  ];
+  document.getElementById("derivedTable").innerHTML=rows.map(function(r){
+    return "<tr><td>"+r[0]+(r[1]?'<span class="small">'+r[1]+"</span>":"")+"</td><td>"+r[2]+"</td></tr>";
+  }).join("");
+}
+function updateAlerts(){
+  var box=document.getElementById("alerts"),items=[];
+  if(S.tan>0.25) items.push("总氨氮 <b>"+fmt(S.tan,2)+" mg/L</b> 超标(安全线 0.25)。马上处理:停喂 1 天,换水四分之一(约 "+Math.round(derived().totalVol/4)+" 升),别洗过滤棉。");
+  if(S.no2*3.29>0.3) items.push("亚硝酸盐 <b>"+fmt(S.no2*3.29,2)+" mg/L</b> 超标(安全线 0.3)。马上处理:换水三分之一,停喂 1 天,加大气泵气量。");
+  if(S.no3*4.43>60) items.push("硝酸盐 <b>"+fmt(S.no3*4.43,0)+" mg/L</b> 超标(目标 40 以下)。处理:今天换水三分之一,之后每天至少换 "+Math.ceil(derived().needChange)+"%。");
+  if(S.o2<5.5) items.push("溶解氧 <b>"+fmt(S.o2,1)+" mg/L</b> 太低(安全线 5.5)。马上处理:气泵开大、出水口冲水面,检查水泵和气盘堵没堵。");
+  if(S.waterTemp<16) items.push("缸温 <b>"+fmt(S.waterTemp,1)+"°C</b> 太低。处理:喂食减半,考虑加加热棒慢慢升到 20°C 以上,别一天升超过 2°C。");
+  if(S.waterTemp>30) items.push("缸温 <b>"+fmt(S.waterTemp,1)+"°C</b> 太高,溶氧会跟着掉。处理:关灯、开盖散热,换四分之一凉水,别用冰块直降。");
+  if(S.risk.whiteSpot>0.6) items.push("白点病风险 <b>"+Math.round(S.risk.whiteSpot*100)+"%</b>:水质差加一天温差 "+fmt(S.tempSwing,1)+"°C 引起的。稳住水温,别大换凉水,勤换四分之一。");
+  if(S.risk.belly>0.6) items.push("翻肚/肠炎风险 <b>"+Math.round(S.risk.belly*100)+"%</b>:喂得太多引起的。减量、粮泡软、增加顿数。");
+  if(S.risk.gill>0.6) items.push("鳃损伤风险 <b>"+Math.round(S.risk.gill*100)+"%</b>:氨氮或余氯引起的。停喂1天、换水四分之一。");
+  if(items.length){
+    box.className="alerts show";
+    box.innerHTML='<div class="ahead">⚠ 危险提醒</div><ul><li>'+items.join("</li><li>")+"</li></ul>";
+  }else{
+    box.className="alerts"; box.innerHTML="";
+  }
+}
+var DISEASES=[
+  {id:"gill",name:"鳃损伤 / 趴缸",cause:function(){return "氨氮 "+fmt(S.tan,2)+" mg/L"+(S.chlorine>0.05?",余氯 "+fmt(S.chlorine,2)+" mg/L":"")+"。氨和余氯烧鳃,鱼趴缸、尾巴充血。处理:停喂1天、换水四分之一。"}},
+  {id:"nitrite",name:"亚硝酸盐中毒",cause:function(){return "亚硝酸盐 "+fmt(S.no2*3.29,2)+" mg/L。它让血液带不了氧,水里有氧鱼也浮头。处理:换水三分之一、加大气量。"}},
+  {id:"whiteSpot",name:"白点病",cause:function(){return "水里细菌量 "+Math.round(S.pathogen*100)+"%,一天温差约 "+fmt(S.tempSwing,1)+"°C。水质差加温差大最容易爆发,画面里鱼身上会出现白点。处理:稳住水温、勤换水,别大换凉水。"}},
+  {id:"belly",name:"翻肚 / 肠炎",cause:function(){return "每天喂 "+fmt(P.feed,1)+" 克(每顿 "+fmt(P.feed/P.meals,1)+" 克),占鱼体重 "+fmt(derived().feedPctBW,1)+"%,蛋白 "+P.protein+"%"+(P.sinking==="floating"?",浮性粮水面抢食容易呛气":"")+"。处理:减量、增加顿数、粮泡软再喂,泰狮优先沉性粮。"}},
+  {id:"curled",name:"卷尾",cause:function(){return "缸底水流 "+fmt(derived().bottomSpeed,1)+" 厘米/秒。泰狮大尾巴长期被急水吹会慢慢卷,涨得慢、恢复也慢。处理:水泵降档或出水口向上。"}},
+  {id:"hypoxia",name:"缺氧浮头",cause:function(){return "溶解氧 "+fmt(S.o2,1)+" mg/L。处理:气泵开大、出水口冲水面,检查气盘和过滤棉堵没堵。"}}
+];
+var diseaseEls={};
+function buildDiseases(){
+  var box=document.getElementById("diseaseList");
+  DISEASES.forEach(function(dis){
+    var row=document.createElement("div");row.className="dis-row";
+    row.innerHTML='<div></div><div class="dis-bar"><i></i></div><div class="dis-pct"></div><div class="cause"></div>';
+    row.children[0].textContent=dis.name;
+    box.appendChild(row);
+    diseaseEls[dis.id]={bar:row.querySelector(".dis-bar i"),pct:row.querySelector(".dis-pct"),cause:row.querySelector(".cause")};
+  });
+}
+function updateDiseases(){
+  DISEASES.forEach(function(dis){
+    var v=S.risk[dis.id],els=diseaseEls[dis.id];
+    els.bar.style.width=Math.round(v*100)+"%";
+    els.bar.style.background=v<0.3?"var(--good)":v<0.55?"#c9a227":v<0.75?"var(--warn)":"var(--bad)";
+    els.pct.textContent=Math.round(v*100)+"%";
+    els.cause.textContent=dis.cause();
+  });
+}
+var PRICES = {
+  pump:{cn3000:268,cn5000:328,cn8000:428,jtp2800:198,hj1841:128,eheim3000:980,eheim1262:1180,dcp3000:238,dcp5000:298,custom:0},
+  heater:{none:0,sensen100:45,sensen200:55,eheim200:320,eheim300:380,cn300:89,w500:129},
+  uvc:{0:0,5:68,9:88,11:108,18:148},
+  airPump:{none:0,aq108:38,aq908:58,aco208:168},
+  sponge:{none:0,xy2830:18,xy2831:25,xy2835:35},
+  cotton:{white:15,magic:35,rattan:55,bio:28},
+  thermometer:{none:0,glass:12,digital:45,sticker:8},
+  brush:{brush:25,nest:35,none:0},
+  feeder:{hand:0,auto:89,wifi:169},
+  dechlor:{none:0,hypo:15,liquid:28,vitc:12},
+  mediaPerL:{k1:45,ceramic:18,house:22,quartz:28,cotton:10}
+};
+var COTTON_MONTHLY = {white:30,magic:20,rattan:12,bio:18};
+var DECHLOR_MONTHLY = {none:0,hypo:5,liquid:12,vitc:6};
+function updateBudget(){
+  var d=derived();
+  var lightPrice = P.lightType==="none"||P.lightW<=0?0:Math.round((P.lightType==="algae"?90:60)+P.lightW*(P.lightType==="algae"?1.8:1.2));
+  var mediaPrice = Math.round(P.mediaL*PRICES.mediaPerL[P.mediaType]);
+  var items=[
+    ["水泵",P.pumpName,PRICES.pump[P.pumpModel]],
+    ["加热棒",P.heaterW>0?P.heaterW+"W":"不加热",PRICES.heater[P.heater]],
+    ["鱼缸灯",P.lightType==="none"?"不开灯":P.lightW+"W",lightPrice],
+    ["UVC 杀菌灯",P.uvcPower>0?P.uvcPower+"W":"不用",PRICES.uvc[P.uvcPower]],
+    ["氧气泵",AIR_PUMPS[P.airPump].watt+"W",PRICES.airPump[P.airPump]],
+    ["水妖精","",PRICES.sponge[P.sponge]],
+    ["过滤棉/魔毯","一套",PRICES.cotton[P.cottonType]],
+    ["滤材",fmt(P.mediaL,1)+" 升",mediaPrice],
+    ["温度计","",PRICES.thermometer[P.thermometer]],
+    ["产卵刷","",PRICES.brush[P.brush]],
+    ["喂食器",P.feeder==="hand"?"手喂":"",PRICES.feeder[P.feeder]],
+    ["除氯剂","一瓶/一袋",PRICES.dechlor[P.dechlor]]
+  ];
+  var total=items.reduce(function(a,it){return a+it[2]},0);
+  var feedMonthly = P.feed*30/1000*P.feedPrice;
+  var consumables = feedMonthly + COTTON_MONTHLY[P.cottonType] + DECHLOR_MONTHLY[P.dechlor]
+    + mediaPrice/24 + PRICES.uvc[P.uvcPower]*0.4/12;
+  var rows=items.filter(function(it){return it[2]>0}).map(function(it){
+    return "<tr><td>"+it[0]+(it[1]?'<span class="small">'+it[1]+"</span>":"")+"</td><td>"+it[2]+" 元</td></tr>";
+  });
+  rows.push('<tr><td><b>硬件总价</b><span class="small">不含缸体和鱼</span></td><td><b>'+total+' 元</b></td></tr>');
+  rows.push('<tr><td>每月电费<span class="small">水泵+加热+灯+UVC+气泵</span></td><td>'+fmt(d.elec.costMonth,0)+' 元</td></tr>');
+  rows.push('<tr><td>每月耗材<span class="small">'+FEEDS[P.feedBrand].name+'鱼粮 '+fmt(feedMonthly,0)+' 元 + 过滤棉 '+COTTON_MONTHLY[P.cottonType]+' 元 + 除氯 '+DECHLOR_MONTHLY[P.dechlor]+' 元 + 滤材/UVC灯管摊销</span></td><td>'+fmt(consumables,0)+' 元</td></tr>');
+  rows.push('<tr><td><b>每月运行成本</b></td><td><b>'+fmt(d.elec.costMonth+consumables,0)+' 元</b></td></tr>');
+  rows.push('<tr><td>一年运行成本</td><td>'+fmt((d.elec.costMonth+consumables)*12,0)+' 元</td></tr>');
+  document.getElementById("budgetTable").innerHTML=rows.join("");
+}
+function updateVerdict(){
+  updateAlerts();
+  var d=derived(),box=document.getElementById("verdict");
+  var msgs=[],cls="";
+  if(S.o2<5){msgs.push("溶解氧只有 <b>"+fmt(S.o2,1)+" mg/L</b>,鱼会浮头。加大气泵或让出水口冲水面。");cls="bad"}
+  if(S.tan>0.5){msgs.push("总氨氮 <b>"+fmt(S.tan,2)+" mg/L</b>,已经伤鱼了。硝化能力 "+fmt(d.capTan,2)+" 克/天,每天产生的氨氮 "+fmt(d.tanLoad,2)+" 克,处理不过来:少喂、加滤材、或先换三分之一水救急。");cls="bad"}
+  else if(S.tan>0.25){msgs.push("总氨氮 <b>"+fmt(S.tan,2)+" mg/L</b> 偏高。硝化负荷 "+Math.round(d.loadRatio)+"%,接近上限,喂食别再加了。");if(!cls)cls="warn"}
+  if(S.no2*3.29>0.5){msgs.push("亚硝酸盐 <b>"+fmt(S.no2*3.29,2)+" mg/L</b>,说明第二步硝化细菌跟不上,常见于新缸或刚大洗过滤棉之后。");cls="bad"}
+  else if(S.no2*3.29>0.25){msgs.push("亚硝酸盐 <b>"+fmt(S.no2*3.29,2)+" mg/L</b>,有点冒头,盯紧别让它继续涨。");if(!cls)cls="warn"}
+  if(S.no3*4.43>60){msgs.push("硝酸盐 <b>"+fmt(S.no3*4.43,0)+" mg/L</b> 太高。每天至少换 <b>"+Math.ceil(d.needChange)+"%</b>(约 "+Math.round(d.totalVol*d.needChange/100)+" 升)才能压到 40 以下,你现在换 "+P.changePct+"%。");if(!cls)cls="warn"}
+  if(d.bottomSpeed<1.2 && S.settledG>3){msgs.push("缸底水流只有 <b>"+fmt(d.bottomSpeed,1)+" 厘米/秒</b>,吹不动粪便,缸底已经积了 <b>"+fmt(S.settledG,1)+" 克</b>。加大水泵,或把出水口改成斜向下 45°。");if(!cls)cls="warn"}
+  if(d.bottomSpeed>4.5){msgs.push("缸底水流 <b>"+fmt(d.bottomSpeed,1)+" 厘米/秒</b> 太急,泰狮大尾巴长期被吹容易卷尾、充血。水泵降一档,或出水口改向上造浪。");if(!cls)cls="warn"}
+  if(d.loadRatio>100 && S.tan<=0.5){msgs.push("硝化负荷 <b>"+Math.round(d.loadRatio)+"%</b>,产生的氨氮比细菌能处理的多,氨氮正在慢慢往上涨,快进几天就能看到。");if(!cls)cls="warn"}
+  if(P.uvcPower>0 && P.uvcPlace==="main"){msgs.push("UVC 放在主缸直射,会伤鱼的眼睛和皮肤,尾巴充血也会加重。挪到底滤水泵格,别让光照到鱼。");cls="bad"}
+  if(P.uvcPower>0 && P.uvcPlace==="cell2"){msgs.push("UVC 照着滤材格,硝化细菌会被杀掉一部分,处理能力打了折。挪到水泵格。");if(!cls)cls="warn"}
+  if(P.uvcPower>0 && P.uvcHours>=16){msgs.push("UVC 每天开 <b>"+P.uvcHours+" 小时</b> 太久了,绿水压下去了就行,长期开影响硝化和水里有益菌,一般每天 2–6 小时够了。");if(!cls)cls="warn"}
+  if(S.greenWater>0.55){msgs.push("绿水已经很明显(<b>"+Math.round(S.greenWater*100)+"%</b>):开灯 "+fmt(P.lightHours,1)+" 小时、硝酸盐 "+fmt(S.no3*4.43,0)+" mg/L 是主因。减灯光、勤换水,或夜里开 UVC 4 小时。");if(!cls)cls="warn"}
+  if(S.wallAlgae>0.65){msgs.push("缸壁绿藻 <b>"+Math.round(S.wallAlgae*100)+"%</b>,观赏面都绿了。鱼啃不完,减少开灯时间或降灯功率,手动擦一遍。");if(!cls)cls="warn"}
+  if(P.heaterW>0 && d.heaterDuty>=0.99){msgs.push("加热棒 <b>"+P.heaterW+"W</b> 功率不够:室温 "+fmt(P.roomTemp,1)+"°C 想维持 "+fmt(P.targetTemp,1)+"°C,它得一直全功率烧还未必够。换大一号,或把目标温度降下来。");if(!cls)cls="warn"}
+  if(S.chlorine>0.12){msgs.push("换水后余氯约 <b>"+fmt(S.chlorine,2)+" mg/L</b>,不用除氯剂又大换水,鱼鳃和尾巴容易受刺激。换水量大时先困水,或用大苏打。");if(!cls)cls="warn"}
+  if(S.waterTemp<16){msgs.push("缸温只有 <b>"+fmt(S.waterTemp,1)+"°C</b>,泰狮吃食和消化都慢下来了,喂食要减量。");if(!cls)cls="warn"}
+  if(msgs.length===0){
+    msgs.push("这个组合稳得住:硝化负荷 <b>"+Math.round(d.loadRatio)+"%</b>,缸底水流 <b>"+fmt(d.bottomSpeed,1)+" 厘米/秒</b> 能把约 <b>"+Math.round(d.sweepPerDay*100)+"%</b> 的粪便吹进底滤,每天换 "+P.changePct+"% 水,硝酸盐压在 <b>"+fmt(S.no3*4.43,0)+" mg/L</b>。");
+  }
+  box.className="verdict"+(cls?" "+cls:"");
+  box.innerHTML=msgs.join(" ");
+}
+function updateClock(){
+  var day=Math.floor(S.t/24),hh=Math.floor(S.t%24),mm=Math.floor((S.t%1)*60);
+  document.getElementById("clock").textContent="第 "+day+" 天 "+(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm;
+}
+function refreshPanels(){ updateOutputs(); updateGauges(); updateDiseases(); updateDerived(); updateBudget(); updateVerdict(); updateClock(); }
+
+/* ============ 预设 ============ */
+var BASE={fishCount:18,fishLen:12,feed:12,meals:2,protein:46,feedPrice:185,uneaten:5,depth:72,pump:2000,gear:6,roomTemp:21,targetTemp:24,elecPrice:0.55,ph:7.4,air:2,lightW:40,lightHours:8,uvcHours:4,mediaL:3,maturity:85,clog:20,changePct:25,cleanDays:7,outlet:"flat",mediaType:"k1",pumpModel:"cn3000",heater:"none",uvcPower:"0",uvcPlace:"cell3",lightType:"led",airPump:"aq108",sponge:"xy2831",cottonType:"magic",thermometer:"glass",brush:"brush",feeder:"hand",dechlor:"none",feedBrand:"hikariLion",sinking:"sinking",pellet:"2.5"};
+var PRESETS={
+  now:{},
+  halfFeed:{feed:6},
+  doubleFeed:{feed:24},
+  bigPump:{pumpModel:"cn5000",gear:10},
+  smallPump:{gear:2},
+  noMedia:{mediaL:0.5,mediaType:"cotton"},
+  noChange:{changePct:0},
+  moreFish:{fishCount:30},
+  cycling:{maturity:5,feed:6,changePct:10,clog:0}
+};
+function applyPreset(name){
+  var cfg={}; for(var k in BASE)cfg[k]=BASE[k];
+  var over=PRESETS[name]||{}; for(var k2 in over)cfg[k2]=over[k2];
+  SLIDERS.forEach(function(id){document.getElementById(id).value=cfg[id]});
+  document.getElementById("outlet").value=cfg.outlet;
+  document.getElementById("mediaType").value=cfg.mediaType;
+  document.getElementById("pumpModel").value=cfg.pumpModel;
+  document.getElementById("heater").value=cfg.heater;
+  document.getElementById("uvcPower").value=cfg.uvcPower;
+  document.getElementById("uvcPlace").value=cfg.uvcPlace;
+  document.getElementById("lightType").value=cfg.lightType;
+  ["airPump","sponge","cottonType","thermometer","brush","feeder","dechlor","feedBrand","sinking","pellet"].forEach(function(id){
+    document.getElementById(id).value=cfg[id];
+  });
+  resetState(); buildFish(); refreshPanels(); drawChart();
+  document.querySelectorAll("#presets button").forEach(function(b){
+    b.classList.toggle("active",b.dataset.preset===name);
+  });
+}
+document.getElementById("presets").addEventListener("click",function(e){
+  var btn=e.target.closest("button[data-preset]");
+  if(btn) applyPreset(btn.dataset.preset);
+});
+
+/* ============ 控件事件 ============ */
+SLIDERS.forEach(function(id){
+  document.getElementById(id).addEventListener("input",function(){
+    readParams();
+    if(id==="fishCount"||id==="fishLen") buildFish();
+    if(id==="maturity"){ S.bacteria=P.maturity/100; S.nob=P.maturity/100*0.8; }
+    if(id==="clog") S.clogEff=P.clog;
+    document.querySelectorAll("#presets button").forEach(function(b){b.classList.remove("active")});
+    refreshPanels();
+  });
+});
+["outlet","mediaType","pumpModel","heater","uvcPower","uvcPlace","lightType","airPump","sponge","cottonType","thermometer","brush","feeder","dechlor","feedBrand","sinking","pellet"].forEach(function(id){
+  document.getElementById(id).addEventListener("change",function(){
+    if(id==="feedBrand" && this.value!=="custom"){
+      var fd=FEEDS[this.value];
+      document.getElementById("protein").value=fd.protein;
+      document.getElementById("feedPrice").value=fd.price;
+      document.getElementById("sinking").value=fd.sinking;
+      document.getElementById("pellet").value=String(fd.pellet);
+    }
+    if(id==="airPump"){
+      var flow=AIR_PUMPS[this.value].flow;
+      document.getElementById("air").value=Math.min(6,Math.round(flow*0.8*2)/2);
+    }
+    readParams();
+    document.querySelectorAll("#presets button").forEach(function(b){b.classList.remove("active")});
+    refreshPanels();
+  });
+});
+var running=true, speedIdx=0, SPEEDS=[2,8,24]; /* 模拟小时/真实秒 */
+var btnPause=document.getElementById("btnPause");
+btnPause.addEventListener("click",function(){
+  running=!running;
+  btnPause.textContent=running?"暂停":"继续";
+});
+document.getElementById("btnSpeed").addEventListener("click",function(){
+  speedIdx=(speedIdx+1)%SPEEDS.length;
+  this.textContent="速度 "+[1,4,12][speedIdx]+"×";
+  document.getElementById("clockHint").textContent="模拟时间 · 1 秒约走 "+SPEEDS[speedIdx]+" 小时";
+});
+document.getElementById("btnDay").addEventListener("click",function(){advance(24,true);refreshPanels();drawChart()});
+document.getElementById("btnWeek").addEventListener("click",function(){advance(24*7,true);refreshPanels();drawChart()});
+document.getElementById("btnMonth").addEventListener("click",function(){advance(24*30,true);refreshPanels();drawChart()});
+document.getElementById("btnReset").addEventListener("click",function(){resetState();refreshPanels();drawChart()});
+document.getElementById("btnDownload").addEventListener("click",function(){
+  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="index.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+});
+window.addEventListener("resize",function(){drawChart()});
+
+/* ============ 主循环 ============ */
+readParams();
+resetState();
+buildFish();
+buildGauges();
+buildDiseases();
+refreshPanels();
+drawChart();
+var lastTs=performance.now(), panelTimer=0;
+function frame(ts){
+  var dtReal=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+  if(running) advance(SPEEDS[speedIdx]*dtReal,false);
+  drawTank(dtReal);
+  panelTimer+=dtReal;
+  if(panelTimer>0.25){ panelTimer=0; refreshPanels(); drawChart(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
